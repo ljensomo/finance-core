@@ -8,6 +8,7 @@ use App\Models\BudgetItem;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class BudgetController extends Controller
 {
@@ -60,6 +61,7 @@ class BudgetController extends Controller
         $budget->budget_name = $request->input('budget_name');
         $budget->start_date = $request->input('start_date');
         $budget->end_date = $request->input('end_date');
+        $budget->status = $request->input('status');
         $budget->save();
 
         return response()->json('Budget updated successfully.');
@@ -86,5 +88,32 @@ class BudgetController extends Controller
             ->get();
 
         return response()->json($budgetItems);
-    } 
+    }
+    
+    public function getActiveBudgets(){
+        $budgets = Budget::where('status', 1)->get();
+
+        return response()->json($budgets);
+    }
+
+    /**
+     * Get the total budget amount for last month.
+     */
+    public function getLastMonthTotalBudget(){
+        $startOfLastMonth = Carbon::now()->subMonth()->startOfMonth()->toDateString();
+        $endOfLastMonth = Carbon::now()->subMonth()->endOfMonth()->toDateString();
+
+        $totalBudget = Budget::where('user_id', Auth::id())
+            ->where(function($query) use ($startOfLastMonth, $endOfLastMonth) {
+                $query->whereBetween('start_date', [$startOfLastMonth, $endOfLastMonth])
+                      ->orWhereBetween('end_date', [$startOfLastMonth, $endOfLastMonth]);
+            })
+            ->withSum('budgetItems as total_amount', 'amount')
+            ->get()
+            ->sum('total_amount');
+
+        return response()->json([
+            'total_budget' => (float) $totalBudget
+        ]);
+    }
 }

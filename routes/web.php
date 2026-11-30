@@ -6,14 +6,16 @@ use App\Http\Controllers\SubCategoryController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DashboardControllerv2;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\GoogleSheetsController;
 use App\Http\Controllers\ImportLogsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetItemController;
+use App\Http\Controllers\WishlistCategoryController;
+use App\Http\Controllers\WishlistGroupController;
 use Illuminate\Support\Facades\Auth;
-use Maatwebsite\Excel\Importer;
 
 Route::get('/', function () {
     return view('welcome');
@@ -77,6 +79,11 @@ Route::middleware('auth:web')->group(function(){
     Route::get('/api/dashboard/monthly-income', [DashboardController::class, 'getMonthlyIncome'])->name('dashboard.monthlyIncome');
     Route::get('/api/dashboard/monthly-expenses', [DashboardController::class, 'getMonthlyExpenses'])->name('dashboard.monthlyExpenses');
     Route::get('/api/dashboard/spending-categories', [DashboardController::class, 'getSpendingCategories'])->name('dashboard.spendingCategories');
+    // v2
+    Route::get('/dashboard/current-month-expenses', [DashboardControllerv2::class, 'getCurrentMonthExpenses'])->name('dashboard.currentMonthExpenses');
+    Route::get('/dashboard/overall-expenses', [DashboardControllerv2::class, 'getOverallExpenses'])->name('dashboard.overallExpenses');
+    Route::get('/dashboard/current-month-income', [DashboardControllerv2::class, 'getCurrentMonthIncome'])->name('dashboard.currentMonthIncome');
+    Route::get('/dashboard/overall-income', [DashboardControllerv2::class, 'getOverallIncome'])->name('dashboard.overallIncome');
 
     // Monthly Dashboard routes
     Route::get('/api/monthly-dashboard/data', [DashboardController::class, 'getMonthlyDashboardData'])->name('monthlyDashboard.data');
@@ -101,5 +108,14 @@ Route::middleware('auth:web')->group(function(){
 
     // Budget routes
     Route::get('/budgets/comparison/{id}', [BudgetController::class, 'getBudgetItemComparison'])->name('budgets.comparison');
+    Route::get('/budgets/active', [BudgetController::class, 'getActiveBudgets'])->name('budgets.active');
+    Route::get('/budgets/last-month', [BudgetController::class, 'getLastMonthTotalBudget'])->name('budgets.lastMonth');
+
+    // Wishlist Categories Routes
+    Route::get('/wishlist-categories/{type}', [WishlistCategoryController::class, 'list'])->whereNumber('type');
+
+    // Wishlist Groups Routes
+    Route::get('/wishlist-groups', [WishlistGroupController::class, 'index']);
+    Route::post('/wishlist-groups', [WishlistGroupController::class, 'store']);
 });
 
