@@ -169,8 +169,8 @@
         </div>
         <div class="row justify-content-center">
             <div class="col-md-12">
-                <div class="card shadow-sm border border-secondary-subtle rounded-4 overflow-hidden">
-                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div class="card shadow-sm border border-secondary-subtle rounded-4">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center rounded-top-4">
                         <div class="d-flex align-items-center">
                             <div class="icon-box bg-primary-subtle text-primary me-3 px-3 py-2 rounded-pill">
                             <i class="fa-solid fa-file-invoice"></i>
@@ -199,27 +199,91 @@
                                 </button>
                             </div>
                             <div class="col-xl-7 d-flex flex-wrap flex-md-nowrap gap-2 align-items-center">
-                                <!-- Budget Source Select -->
-                                <div class="input-group input-group-sm filter-dropdown-group rounded-pill overflow-hidden shadow-sm">
-                                    <!-- Icon Prefix (Rounded Start) -->
-                                    <span class="input-group-text bg-light border-secondary-subtle text-muted rounded-start-pill ps-3">
-                                        <i class="fa-solid fa-wallet small"></i>
-                                    </span>
-
-                                    <!-- Select Element (Rounded End) -->
-                                    <BFormSelect 
-                                        v-model="selectedBudget" 
-                                        size="sm" 
-                                        class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-4"
+                                <!-- Searchable Budget Source Dropdown -->
+                                <div class="position-relative filter-dropdown-group" ref="budgetFilterDropdown">
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm bg-white border border-secondary-subtle rounded-pill shadow-sm d-flex align-items-center justify-content-between gap-2 w-100 px-3 text-secondary fw-medium"
+                                        style="min-width: 170px; height: 31px;"
+                                        @click="toggleBudgetDropdown"
+                                        :aria-expanded="budgetDropdownOpen"
                                         aria-label="Filter by budget source"
                                     >
-                                        <option value="">All Budgets</option>
-                                        <option value="unallocated">Unallocated</option>
-                                        <option value="income">Income Source</option>
-                                        <option v-for="budget in filterBudgets" :key="budget.id" :value="String(budget.id)">
-                                            {{ budget.budget_name }}
-                                        </option>
-                                    </BFormSelect>
+                                        <span class="d-flex align-items-center gap-2 text-truncate">
+                                            <i class="fa-solid fa-wallet small text-muted"></i>
+                                            <span class="text-truncate">{{ selectedBudgetLabel }}</span>
+                                        </span>
+                                        <i class="fa-solid fa-chevron-down extra-small text-muted"></i>
+                                    </button>
+
+                                    <div
+                                        v-if="budgetDropdownOpen"
+                                        class="dropdown-menu show shadow border border-secondary-subtle rounded-3 p-2 mt-1 w-100"
+                                        style="min-width: 240px; z-index: 1055;"
+                                        @keydown.escape="budgetDropdownOpen = false"
+                                    >
+                                        <div class="input-group input-group-sm mb-2">
+                                            <span class="input-group-text bg-light border-secondary-subtle text-muted">
+                                                <i class="fa-solid fa-magnifying-glass extra-small"></i>
+                                            </span>
+                                            <input
+                                                ref="budgetSearchInput"
+                                                v-model="budgetSearchQuery"
+                                                type="text"
+                                                class="form-control border-secondary-subtle shadow-none"
+                                                placeholder="Search budget or month..."
+                                                @click.stop
+                                            />
+                                            <button
+                                                v-if="budgetSearchQuery"
+                                                type="button"
+                                                class="btn btn-outline-secondary border-secondary-subtle"
+                                                @click.stop="budgetSearchQuery = ''"
+                                                title="Clear"
+                                            >
+                                                <i class="fa-solid fa-xmark extra-small"></i>
+                                            </button>
+                                        </div>
+
+                                        <div style="max-height: 220px; overflow-y: auto;">
+                                            <button
+                                                v-for="opt in staticBudgetFilterOptions"
+                                                :key="opt.value || 'all'"
+                                                type="button"
+                                                class="dropdown-item rounded-2 d-flex align-items-center justify-content-between small py-1 px-2"
+                                                :class="{ 'active': selectedBudget === opt.value }"
+                                                @click="selectBudgetFilter(opt.value)"
+                                            >
+                                                <span>
+                                                    <i :class="opt.icon" class="me-2 opacity-75"></i>{{ opt.label }}
+                                                </span>
+                                                <i v-if="selectedBudget === opt.value" class="fa-solid fa-check extra-small"></i>
+                                            </button>
+
+                                            <div v-if="staticBudgetFilterOptions.length && filteredBudgetOptions.length" class="dropdown-divider my-1"></div>
+
+                                            <button
+                                                v-for="budget in filteredBudgetOptions"
+                                                :key="budget.id"
+                                                type="button"
+                                                class="dropdown-item rounded-2 d-flex align-items-center justify-content-between small py-1 px-2"
+                                                :class="{ 'active': selectedBudget === String(budget.id) }"
+                                                @click="selectBudgetFilter(String(budget.id))"
+                                            >
+                                                <span class="text-truncate me-2">
+                                                    <i class="fa-solid fa-calendar-days me-2 opacity-75"></i>{{ budget.budget_name }}
+                                                </span>
+                                                <i v-if="selectedBudget === String(budget.id)" class="fa-solid fa-check extra-small flex-shrink-0"></i>
+                                            </button>
+
+                                            <div
+                                                v-if="!staticBudgetFilterOptions.length && !filteredBudgetOptions.length"
+                                                class="text-center text-muted small py-2"
+                                            >
+                                                No matching budget source
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <!-- Category Select -->
@@ -677,8 +741,10 @@
             this.fetchBudgets();
             this.fetchFilterCategories();
             this.fetchFilterBudgets();
+            document.addEventListener('click', this.handleOutsideClick);
         },
         beforeUnmount() {
+            document.removeEventListener('click', this.handleOutsideClick);
             if (this.expenseTrendChart) {
                 this.expenseTrendChart.destroy();
                 this.expenseTrendChart = null;
@@ -708,6 +774,8 @@
                 filter: '',
                 selectedBudget: '',
                 selectedCategory: '',
+                budgetDropdownOpen: false,
+                budgetSearchQuery: '',
                 transactions: [],
                 categories: [],
                 filterCategories: [],
@@ -770,10 +838,52 @@
             hasActiveFilters() {
                 return Boolean(this.selectedBudget || this.selectedCategory || (this.filter || '').trim());
             },
+            selectedBudgetObject() {
+                if (!this.selectedBudget || this.selectedBudget === 'income' || this.selectedBudget === 'unallocated') {
+                    return null;
+                }
+                return (this.filterBudgets || []).find((b) => String(b.id) === String(this.selectedBudget)) || null;
+            },
+            selectedBudgetLabel() {
+                if (!this.selectedBudget) return 'All Budgets';
+                if (this.selectedBudget === 'unallocated') return 'Unallocated';
+                if (this.selectedBudget === 'income') return 'Income Source';
+                return this.selectedBudgetObject?.budget_name || 'All Budgets';
+            },
+            staticBudgetFilterOptions() {
+                const options = [
+                    { value: '', label: 'All Budgets', icon: 'fa-solid fa-layer-group' },
+                    { value: 'unallocated', label: 'Unallocated', icon: 'fa-solid fa-circle-question' },
+                    { value: 'income', label: 'Income Source', icon: 'fa-solid fa-hand-holding-dollar' },
+                ];
+                const q = (this.budgetSearchQuery || '').trim().toLowerCase();
+                if (!q) return options;
+                return options.filter((opt) => opt.label.toLowerCase().includes(q));
+            },
+            filteredBudgetOptions() {
+                const q = (this.budgetSearchQuery || '').trim().toLowerCase();
+                const list = Array.isArray(this.filterBudgets) ? this.filterBudgets : [];
+                if (!q) return list;
+
+                return list.filter((budget) => {
+                    const tokens = [
+                        budget.budget_name,
+                        budget.formatted_start_date,
+                        budget.formatted_end_date,
+                        ...this.getMonthSearchTokens(budget.start_date),
+                        ...this.getMonthSearchTokens(budget.end_date),
+                    ]
+                        .filter(Boolean)
+                        .map((v) => String(v).toLowerCase());
+
+                    return tokens.some((token) => token.includes(q));
+                });
+            },
             filteredTransactions() {
                 const items = Array.isArray(this.transactions) ? this.transactions : [];
                 const query = (this.filter || '').trim().toLowerCase();
                 const budgetFilter = String(this.selectedBudget || '');
+                const selectedBudgetObj = this.selectedBudgetObject;
                 const categoryFilter = String(this.selectedCategory || '');
 
                 return items.filter((item) => {
@@ -784,8 +894,16 @@
                             if (!isIncome) return false;
                         } else if (budgetFilter === 'unallocated') {
                             if (isIncome || item.budget_id) return false;
-                        } else if (String(item.budget_id || '') !== budgetFilter) {
-                            return false;
+                        } else {
+                            const matchesAssignedBudget = String(item.budget_id || '') === budgetFilter;
+                            const matchesBudgetMonthRange =
+                                !isIncome &&
+                                !item.budget_id &&
+                                this.isDateInBudgetRange(item.date, selectedBudgetObj);
+
+                            if (!matchesAssignedBudget && !matchesBudgetMonthRange) {
+                                return false;
+                            }
                         }
                     }
 
@@ -800,14 +918,21 @@
                     if (!query) return true;
 
                     const typeLabel = Number(item.type) === 1 ? 'income' : 'expense';
+                    const budgetSourceLabel = isIncome
+                        ? 'Income Source'
+                        : (item.budget?.budget_name || 'Unallocated');
+
                     const searchable = [
                         typeLabel,
                         item.formatted_date,
                         item.date,
+                        ...this.getMonthSearchTokens(item.date),
                         item.description,
                         item.amount,
-                        item.category?.name,
+                        item.category?.name || 'Uncategorized',
+                        budgetSourceLabel,
                         item.budget?.budget_name,
+                        item.budget_item?.tag ? `#${item.budget_item.tag}` : null,
                         item.budget_item?.tag,
                     ]
                         .filter((val) => val !== null && val !== undefined)
@@ -1076,7 +1201,60 @@
                 this.selectedBudget = '';
                 this.selectedCategory = '';
                 this.filter = '';
+                this.budgetSearchQuery = '';
+                this.budgetDropdownOpen = false;
                 this.currentPage = 1;
+            },
+            toggleBudgetDropdown() {
+                this.budgetDropdownOpen = !this.budgetDropdownOpen;
+                if (this.budgetDropdownOpen) {
+                    this.$nextTick(() => {
+                        this.$refs.budgetSearchInput?.focus();
+                    });
+                }
+            },
+            selectBudgetFilter(value) {
+                this.selectedBudget = value;
+                this.budgetDropdownOpen = false;
+                this.budgetSearchQuery = '';
+            },
+            handleOutsideClick(event) {
+                const container = this.$refs.budgetFilterDropdown;
+                if (container && !container.contains(event.target)) {
+                    this.budgetDropdownOpen = false;
+                }
+            },
+            normalizeDateStr(dateVal) {
+                if (!dateVal) return '';
+                const str = String(dateVal).trim();
+                const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
+                if (match) return match[1];
+                const parsed = new Date(str);
+                if (Number.isNaN(parsed.getTime())) return '';
+                return parsed.toISOString().slice(0, 10);
+            },
+            isDateInBudgetRange(txDateVal, budgetObj) {
+                if (!budgetObj) return false;
+                const txDate = this.normalizeDateStr(txDateVal);
+                const start = this.normalizeDateStr(budgetObj.start_date);
+                const end = this.normalizeDateStr(budgetObj.end_date);
+                if (!txDate || !start || !end) return false;
+                return txDate >= start && txDate <= end;
+            },
+            getMonthSearchTokens(dateVal) {
+                const dateStr = this.normalizeDateStr(dateVal);
+                if (!dateStr) return [];
+                const [year, month] = dateStr.split('-').map(Number);
+                if (!year || !month) return [];
+                const d = new Date(Date.UTC(year, month - 1, 1));
+                const longMonth = d.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
+                const shortMonth = d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' });
+                return [
+                    `${longMonth} ${year}`,
+                    `${shortMonth} ${year}`,
+                    longMonth,
+                    `${year}-${String(month).padStart(2, '0')}`,
+                ];
             },
             fetchTags(){
                 const budget_id = this.form.budget_id;

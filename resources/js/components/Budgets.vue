@@ -12,37 +12,78 @@
             </div>
             <div class="card-body">
                 <div class="row g-3 mb-4 align-items-center">
-                    <div class="col-md-8 d-flex gap-2">
+                    <div class="col-md-5 d-flex gap-2 align-items-center">
                         <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add()">
                             <i class="fa-solid fa-plus me-2"></i>Add Budget
                         </button>
                     </div>
-                    <div class="col-md-4 d-flex gap-2 align-items-center">
+                    <div class="col-md-7 d-flex flex-wrap gap-2 align-items-center justify-content-md-end">
+                        <!-- Status Filter Pills -->
+                        <div class="btn-group btn-group-sm rounded-pill border bg-light p-1 shadow-sm" role="group" aria-label="Filter by status">
+                            <button
+                                type="button"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold border-0"
+                                :class="statusFilter === 'all' ? 'btn-primary shadow-sm' : 'text-secondary bg-transparent'"
+                                @click="statusFilter = 'all'"
+                            >
+                                All <span class="ms-1 opacity-75">({{ statusCounts.all }})</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold border-0"
+                                :class="statusFilter === '1' ? 'btn-success shadow-sm' : 'text-secondary bg-transparent'"
+                                @click="statusFilter = '1'"
+                            >
+                                <i class="fa-solid fa-circle-check me-1 small"></i>Active
+                                <span class="ms-1 opacity-75">({{ statusCounts.active }})</span>
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-sm rounded-pill px-3 fw-semibold border-0"
+                                :class="statusFilter === '0' ? 'btn-secondary shadow-sm' : 'text-secondary bg-transparent'"
+                                @click="statusFilter = '0'"
+                            >
+                                <i class="fa-solid fa-lock me-1 small"></i>Closed
+                                <span class="ms-1 opacity-75">({{ statusCounts.closed }})</span>
+                            </button>
+                        </div>
+
                         <!-- Search Input Group -->
-                        <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm">
+                        <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm" style="max-width: 260px;">
                             <!-- Icon Prefix (Rounded Start) -->
                             <span class="input-group-text bg-light border-secondary-subtle border-end-0 text-muted rounded-start-pill ps-3">
                                 <i class="fa-solid fa-magnifying-glass small"></i>
                             </span>
 
-                            <!-- Search Input (Rounded End) -->
+                            <!-- Search Input -->
                             <BFormInput
                                 v-model="filter"
-                                placeholder="Type to Search..."
+                                placeholder="Search name, date, status..."
                                 size="sm"
-                                class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-3"
+                                class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary"
+                                :class="filter ? 'border-end-0' : 'rounded-end-pill pe-3'"
                             />
+
+                            <button
+                                v-if="filter"
+                                type="button"
+                                class="btn btn-light border border-secondary-subtle border-start-0 text-muted rounded-end-pill pe-3"
+                                @click="filter = ''"
+                                title="Clear search"
+                            >
+                                <i class="fa-solid fa-xmark small"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
                 <div class="table-responsive rounded-3 overflow-hidden border border-secondary-subtle">
                     <BTable
-                        :items="budgets"
+                        :items="filteredBudgets"
                         :fields="fields"
                         :per-page="perPage"
                         :current-page="currentPage"
-                        :filter="filter"
                         :busy="isTableLoading"
+                        show-empty
                         hover
                         small
                         class="align-middle border-top"
@@ -50,6 +91,12 @@
                         :tbody-tr-class="getRowClass"
                         :tbody-transition-props="tableTransition"
                     >
+                        <template #empty>
+                            <div class="text-center py-4 text-muted">
+                                <i class="fa-solid fa-folder-open mb-2 fs-4 opacity-50 d-block"></i>
+                                <span class="small fw-medium">No budgets match the current filter.</span>
+                            </div>
+                        </template>
                         <template #table-busy>
                             <div class="text-center text-primary my-4 py-4 bg-dark-subtle rounded-3">
                                 <div class="spinner-border spinner-border-sm me-2" role="status"></div>
@@ -111,7 +158,7 @@
                                             : 'fa-solid fa-lock'"
                                         style="font-size: 0.75rem;"
                                     ></i>
-                                    {{ row.item.status_label || (row.item.status === 1 ? 'Active' : 'Closed') }}
+                                    {{ row.item.status_label || (Number(row.item.status) === 1 ? 'Active' : 'Closed') }}
                                 </span>
                             </div>
                         </template>
@@ -143,11 +190,11 @@
                     <div class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
                         <p class="mb-0 text-muted small fw-medium">
                             Showing {{ Number(startRow).toLocaleString() }}–{{ Number(endRow).toLocaleString() }} 
-                                of {{ Number(budgets.length).toLocaleString() }} rows
+                                of {{ Number(filteredBudgets.length).toLocaleString() }} rows
                         </p>
                         <BPagination
                             v-model="currentPage"
-                            :total-rows="budgets.length"
+                            :total-rows="filteredBudgets.length"
                             :per-page="perPage"
                             align="end"
                             size="sm"
@@ -274,7 +321,6 @@
 <script>
     // import AddButton from './Shared/AddButton.vue';
     import DataTable from './Shared/DataTable.vue';
-    import { ref } from 'vue';
 
     export default {
         components: { DataTable },
@@ -293,7 +339,7 @@
                     { key: 'budget', label: 'Budget', sortable: true, class: 'text-end' },
                     { key: 'actual', label: 'Actual', sortable: true, class: 'text-end' },
                     { key: 'remaining', label: 'Remaining', sortable: true, class: 'text-end' },
-                    { key: 'status', label: 'Status', thClass: 'text-center'},
+                    { key: 'status', label: 'Status', sortable: true, thClass: 'text-center'},
                     { key: 'actions', label: 'Actions' }
                 ],
                 formFields: [
@@ -330,10 +376,11 @@
                     start_date: null,
                     end_date: null,
                 },
-                perPage: ref(10),
-                currentPage: ref(1),
-                rows: ref(0),
-                filter: ref(''),
+                perPage: 10,
+                currentPage: 1,
+                rows: 0,
+                filter: '',
+                statusFilter: 'all',
                 tableTransition: {
                     name: 'fade',
                     type: 'transition',
@@ -341,17 +388,64 @@
                 },
             }
         },
+        watch: {
+            filter() {
+                this.currentPage = 1;
+            },
+            statusFilter() {
+                this.currentPage = 1;
+            },
+        },
         computed: {
-            paginatedItems() {
-                const start = (this.currentPage - 1) * this.perPage.value;
-                const end = start + this.perPage.value;
-                return this.budgets.slice(start, end);
+            budgetsWithStatusLabel() {
+                return this.budgets.map((budget) => ({
+                    ...budget,
+                    status_label: budget.status_label || (Number(budget.status) === 1 ? 'Active' : 'Closed'),
+                }));
+            },
+            statusCounts() {
+                const all = this.budgets.length;
+                const active = this.budgets.filter((b) => Number(b.status) === 1).length;
+                return {
+                    all,
+                    active,
+                    closed: all - active,
+                };
+            },
+            filteredBudgets() {
+                const query = (this.filter || '').trim().toLowerCase();
+
+                return this.budgetsWithStatusLabel.filter((budget) => {
+                    if (this.statusFilter !== 'all' && String(Number(budget.status)) !== this.statusFilter) {
+                        return false;
+                    }
+
+                    if (!query) {
+                        return true;
+                    }
+
+                    const searchableFields = [
+                        budget.budget_name,
+                        budget.formatted_start_date,
+                        budget.formatted_end_date,
+                        budget.status_label,
+                        budget.budget,
+                        budget.actual,
+                        budget.remaining,
+                    ];
+
+                    return searchableFields.some((value) =>
+                        value !== null &&
+                        value !== undefined &&
+                        String(value).toLowerCase().includes(query)
+                    );
+                });
             },
             startRow() {
-                return this.budgets.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+                return this.filteredBudgets.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
             },
             endRow() {
-                return Math.min(this.currentPage * this.perPage, this.budgets.length)
+                return Math.min(this.currentPage * this.perPage, this.filteredBudgets.length);
             },
         },
         methods: {

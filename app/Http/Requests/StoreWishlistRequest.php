@@ -17,7 +17,7 @@ class StoreWishlistRequest extends FormRequest
             $this->merge(['end_date' => null]);
         }
 
-        if ($this->input('saved_amount') === '' || $this->input('saved_amount') === null) {
+        if ($this->isMethod('post') && ($this->input('saved_amount') === '' || $this->input('saved_amount') === null)) {
             $this->merge(['saved_amount' => 0]);
         }
     }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Wishlist extends Model
 {
@@ -86,6 +87,13 @@ class Wishlist extends Model
     public function group(): BelongsTo
     {
         return $this->belongsTo(WishlistGroup::class, 'wishlist_group_id');
+    }
+
+    public function savings(): HasMany
+    {
+        return $this->hasMany(WishlistSaving::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
     }
 
     // Accessors

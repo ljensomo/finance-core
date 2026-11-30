@@ -121,8 +121,10 @@ Route::middleware('auth:web')->group(function(){
     // Wishlist Categories Routes
     Route::get('/wishlist-categories/{type}', [WishlistCategoryController::class, 'list'])->whereNumber('type');
 
-    // Wishlist Quick Actions
+    // Wishlist Quick Actions & Savings History
+    Route::get('/api/wishlists/{id}/savings', [WishlistController::class, 'savingsHistory'])->name('wishlists.savingsHistory');
     Route::patch('/api/wishlists/{id}/savings', [WishlistController::class, 'addSavings'])->name('wishlists.addSavings');
+    Route::delete('/api/wishlists/{id}/savings/{savingId}', [WishlistController::class, 'deleteSaving'])->name('wishlists.deleteSaving');
     Route::patch('/api/wishlists/{id}/complete', [WishlistController::class, 'complete'])->name('wishlists.complete');
 
     // Wishlist Groups Routes

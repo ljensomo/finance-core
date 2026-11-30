@@ -394,6 +394,16 @@
                                                             :style="{ width: getProgressPercent(item) + '%' }"
                                                         ></div>
                                                     </div>
+                                                    <div v-if="(item.savings || []).length" class="mt-1">
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-link btn-sm p-0 text-decoration-none extra-small text-primary"
+                                                            @click="openSavingsModal(item)"
+                                                        >
+                                                            <i class="fa-solid fa-clock-rotate-left me-1"></i>
+                                                            {{ item.savings.length }} {{ item.savings.length === 1 ? 'entry' : 'entries' }}
+                                                        </button>
+                                                    </div>
                                                 </template>
                                             </div>
                                         </td>
@@ -428,10 +438,20 @@
                                                     size="sm"
                                                     variant="light"
                                                     class="btn-icon rounded-circle bg-primary-subtle border-primary-subtle text-primary shadow-sm px-2 py-1"
-                                                    @click="quickAddSavings(item)"
-                                                    title="Add Savings"
+                                                    @click="openSavingsModal(item)"
+                                                    title="Add Savings & History"
                                                 >
                                                     <i class="fa-solid fa-coins small"></i>
+                                                </BButton>
+                                                <BButton
+                                                    v-else-if="(item.savings || []).length"
+                                                    size="sm"
+                                                    variant="light"
+                                                    class="btn-icon rounded-circle bg-secondary-subtle border-secondary-subtle text-secondary-emphasis shadow-sm px-2 py-1"
+                                                    @click="openSavingsModal(item)"
+                                                    title="View Savings History"
+                                                >
+                                                    <i class="fa-solid fa-clock-rotate-left small"></i>
                                                 </BButton>
                                                 <BButton
                                                     size="sm"
@@ -618,9 +638,9 @@
                     </div>
                 </div>
 
-                <!-- Estimated Cost & Saved Amount Row -->
+                <!-- Estimated Cost & Initial Saved Amount Row (Saved Amount hidden when editing) -->
                 <div class="row g-3 mb-4">
-                    <div class="col-6">
+                    <div :class="form.id ? 'col-12' : 'col-6'">
                         <div class="form-floating custom-floating">
                             <input 
                                 type="number" 
@@ -636,7 +656,7 @@
                         </div>
                     </div>
 
-                    <div class="col-6">
+                    <div class="col-6" v-if="!form.id">
                         <div class="form-floating custom-floating">
                             <input 
                                 type="number" 
@@ -876,6 +896,146 @@
         </div>
     </div>
     <!-- Complete Wishlist Modal End -->
+
+    <!-- Savings & History Modal -->
+    <div class="modal fade" id="savingsHistoryModal" tabindex="-1" aria-labelledby="savingsHistoryModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+                <div class="modal-header border-bottom bg-primary-subtle bg-opacity-50 py-3 px-4">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0 text-primary-emphasis" id="savingsHistoryModalLabel">
+                        <i class="fa-solid fa-coins"></i>
+                        <span>{{ Number(savingsTarget?.status) === 3 ? 'Savings History' : 'Add Savings & History' }}</span>
+                    </h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4" v-if="savingsTarget">
+                    <!-- Goal Summary -->
+                    <div class="p-3 rounded-3 bg-light border border-secondary-subtle mb-3">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div class="fw-bold text-dark">{{ savingsTarget.item }}</div>
+                            <span
+                                class="px-2 py-0 rounded-pill small fw-semibold"
+                                :class="getStatusBadge(savingsTarget.status).class"
+                            >
+                                {{ getStatusBadge(savingsTarget.status).label }}
+                            </span>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mb-2">
+                            <span>Saved: <strong class="text-success font-monospace">{{ formatPeso(savingsTarget.saved_amount || 0) }}</strong></span>
+                            <span>Remaining: <strong class="text-dark font-monospace">{{ formatPeso(savingsTargetRemaining) }}</strong></span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div
+                                class="progress-bar"
+                                :class="getProgressPercent(savingsTarget) >= 100 ? 'bg-success' : 'bg-primary'"
+                                role="progressbar"
+                                :style="{ width: getProgressPercent(savingsTarget) + '%' }"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <!-- Add Savings Form (Active goals only) -->
+                    <form v-if="Number(savingsTarget.status) !== 3" @submit.prevent="submitSavingsDeposit" class="mb-4 pb-3 border-bottom">
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-5">
+                                <label for="savings_deposit_amount" class="form-label small fw-semibold text-muted mb-1">Amount (₱)</label>
+                                <input
+                                    id="savings_deposit_amount"
+                                    type="number"
+                                    step="0.01"
+                                    min="0.01"
+                                    class="form-control font-monospace"
+                                    v-model="savingsForm.amount"
+                                    placeholder="0.00"
+                                    required
+                                />
+                            </div>
+                            <div class="col-12 col-sm-7">
+                                <label for="savings_deposit_remarks" class="form-label small fw-semibold text-muted mb-1">Remarks (Optional)</label>
+                                <input
+                                    id="savings_deposit_remarks"
+                                    type="text"
+                                    maxlength="500"
+                                    class="form-control"
+                                    v-model="savingsForm.remarks"
+                                    placeholder="e.g. Payday, bonus, allowance..."
+                                />
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold" :disabled="isSavingDeposit">
+                                <span v-if="isSavingDeposit" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                <i v-else class="fa-solid fa-plus me-1"></i>
+                                Add Savings
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Savings History Timeline -->
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-uppercase fw-bold text-muted">
+                                <i class="fa-solid fa-clock-rotate-left me-1"></i>History
+                            </span>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">
+                                {{ savingsHistoryList.length }} {{ savingsHistoryList.length === 1 ? 'entry' : 'entries' }}
+                            </span>
+                        </div>
+
+                        <div v-if="isLoadingSavingsHistory" class="text-center py-3 text-muted small">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            Loading history...
+                        </div>
+
+                        <div v-else-if="!savingsHistoryList.length" class="text-center py-3 border rounded-3 bg-light-subtle text-muted small">
+                            No savings history recorded yet.
+                        </div>
+
+                        <div v-else class="list-group list-group-flush border rounded-3 overflow-auto" style="max-height: 240px;">
+                            <div
+                                v-for="entry in savingsHistoryList"
+                                :key="entry.id"
+                                class="list-group-item px-3 py-2 d-flex justify-content-between align-items-start gap-2"
+                            >
+                                <div class="min-w-0 flex-grow-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-bold font-monospace text-success">
+                                            +{{ formatPeso(entry.amount) }}
+                                        </span>
+                                        <span class="extra-small text-muted">
+                                            {{ entry.formatted_created_at || formatShortDate(entry.created_at) }}
+                                        </span>
+                                    </div>
+                                    <div class="small mt-1" :class="entry.remarks ? 'text-dark' : 'text-muted fst-italic'">
+                                        {{ entry.remarks || 'No remarks' }}
+                                    </div>
+                                </div>
+
+                                <button
+                                    v-if="Number(savingsTarget.status) !== 3"
+                                    type="button"
+                                    class="btn btn-sm btn-link text-danger p-1 flex-shrink-0"
+                                    title="Remove savings entry"
+                                    :disabled="isSavingDeposit"
+                                    @click="deleteSavingEntry(entry)"
+                                >
+                                    <i class="fa-solid fa-trash-can small"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top bg-light px-4 py-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Savings & History Modal End -->
 </template>
 
 <script>
@@ -886,6 +1046,8 @@ export default {
             isEditing: false,
             isSubmitting: false,
             isCompleting: false,
+            isSavingDeposit: false,
+            isLoadingSavingsHistory: false,
             isCreatingGroup: false,
             wishlists: [],
             wishlistCategories: [],
@@ -896,6 +1058,11 @@ export default {
             filter: '',
             statusFilter: 'all',
             typeFilter: 'all',
+            savingsTarget: null,
+            savingsForm: {
+                amount: '',
+                remarks: '',
+            },
             completeForm: {
                 id: null,
                 type: 1,
@@ -936,6 +1103,13 @@ export default {
         }
     },
     computed: {
+        savingsTargetRemaining() {
+            if (!this.savingsTarget) return 0;
+            return Math.max(0, Number(this.savingsTarget.estimated_cost || 0) - Number(this.savingsTarget.saved_amount || 0));
+        },
+        savingsHistoryList() {
+            return Array.isArray(this.savingsTarget?.savings) ? this.savingsTarget.savings : [];
+        },
         completeVariance() {
             if (this.completeForm.actual_cost === '' || this.completeForm.actual_cost === null) {
                 return null;
@@ -1226,13 +1400,18 @@ export default {
                 category: Number(this.form.category),
                 priority: Number(this.form.priority),
                 status: Number(this.form.status),
-                saved_amount: this.form.saved_amount === '' || this.form.saved_amount === null ? 0 : this.form.saved_amount,
                 actual_cost: isDone ? this.form.actual_cost : null,
                 completed_at: isDone ? (this.form.completed_at || new Date().toISOString().slice(0, 10)) : null,
                 target_date: this.form.target_date || null,
                 end_date: isTravel ? (this.form.end_date || null) : null,
                 wishlist_group_id: this.form.wishlist_group_id || null,
             };
+
+            if (this.isEditing) {
+                delete payload.saved_amount;
+            } else {
+                payload.saved_amount = this.form.saved_amount === '' || this.form.saved_amount === null ? 0 : this.form.saved_amount;
+            }
 
             this.isSubmitting = true;
             this.saveItem({
@@ -1250,44 +1429,78 @@ export default {
                 this.isSubmitting = false;
             });
         },
-        async quickAddSavings(item) {
+        syncWishlistItem(updated) {
+            if (!updated) return;
+            const idx = this.wishlists.findIndex((w) => Number(w.id) === Number(updated.id));
+            if (idx !== -1) {
+                this.wishlists.splice(idx, 1, updated);
+            }
+            if (this.savingsTarget && Number(this.savingsTarget.id) === Number(updated.id)) {
+                this.savingsTarget = updated;
+            }
+        },
+        async openSavingsModal(item) {
             const remaining = Math.max(0, Number(item.estimated_cost || 0) - Number(item.saved_amount || 0));
-            const result = await this.$swal({
-                title: `Add Savings`,
-                html: `<div class="small text-muted mb-2">${item.item}</div>`
-                    + `<div class="small">Saved: <strong>${this.formatPeso(item.saved_amount || 0)}</strong> · Remaining: <strong>${this.formatPeso(remaining)}</strong></div>`,
-                input: 'number',
-                inputLabel: 'Amount to add (₱)',
-                inputAttributes: {
-                    min: '0.01',
-                    step: '0.01',
-                    placeholder: remaining > 0 ? String(remaining.toFixed(2)) : '0.00',
-                },
-                inputValue: remaining > 0 ? remaining.toFixed(2) : '',
-                showCancelButton: true,
-                confirmButtonText: 'Add Savings',
-                confirmButtonColor: '#0d6efd',
-                inputValidator: (value) => {
-                    if (!value || Number(value) <= 0) {
-                        return 'Please enter an amount greater than 0.';
-                    }
-                },
-            });
+            this.savingsTarget = item;
+            this.savingsForm = {
+                amount: remaining > 0 ? remaining.toFixed(2) : '',
+                remarks: '',
+            };
 
-            if (!result.isConfirmed) return;
+            const modalEl = document.getElementById('savingsHistoryModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+            this.isLoadingSavingsHistory = true;
+            try {
+                const response = await axios.get(`/api/wishlists/${item.id}/savings`);
+                if (this.savingsTarget && Number(this.savingsTarget.id) === Number(item.id)) {
+                    this.savingsTarget = {
+                        ...this.savingsTarget,
+                        savings: Array.isArray(response.data) ? response.data : [],
+                    };
+                }
+            } catch (error) {
+                console.error('Failed to load savings history:', error);
+            } finally {
+                this.isLoadingSavingsHistory = false;
+                if (Number(item.status) !== 3) {
+                    this.$nextTick(() => {
+                        document.getElementById('savings_deposit_amount')?.focus();
+                    });
+                }
+            }
+        },
+        async submitSavingsDeposit() {
+            if (this.isSavingDeposit || !this.savingsTarget) return;
+
+            const amount = Number(this.savingsForm.amount);
+            if (!amount || amount <= 0) {
+                this.$swal({
+                    icon: 'warning',
+                    title: 'Invalid Amount',
+                    text: 'Please enter an amount greater than 0.',
+                });
+                return;
+            }
+
+            this.isSavingDeposit = true;
+            const targetId = this.savingsTarget.id;
+            const targetName = this.savingsTarget.item;
 
             try {
-                const response = await axios.patch(`/api/wishlists/${item.id}/savings`, {
-                    amount: Number(result.value),
+                const response = await axios.patch(`/api/wishlists/${targetId}/savings`, {
+                    amount,
+                    remarks: (this.savingsForm.remarks || '').trim() || null,
                 });
+
                 const updated = response.data?.data;
                 if (updated) {
-                    const idx = this.wishlists.findIndex((w) => Number(w.id) === Number(updated.id));
-                    if (idx !== -1) {
-                        this.wishlists.splice(idx, 1, updated);
-                    } else {
-                        await this.fetchWishlists();
-                    }
+                    this.syncWishlistItem(updated);
+                    const nextRemaining = Math.max(0, Number(updated.estimated_cost || 0) - Number(updated.saved_amount || 0));
+                    this.savingsForm = {
+                        amount: nextRemaining > 0 ? nextRemaining.toFixed(2) : '',
+                        remarks: '',
+                    };
                 } else {
                     await this.fetchWishlists();
                 }
@@ -1297,7 +1510,7 @@ export default {
                     position: 'top-end',
                     icon: 'success',
                     title: 'Savings Added!',
-                    text: `Added ${this.formatPeso(Number(result.value))} to ${item.item}.`,
+                    text: `Added ${this.formatPeso(amount)} to ${targetName}.`,
                     showConfirmButton: false,
                     timer: 4000,
                     timerProgressBar: true,
@@ -1309,6 +1522,51 @@ export default {
                     title: 'Action Failed',
                     text: error.response?.data?.message || 'Failed to update savings.',
                 });
+            } finally {
+                this.isSavingDeposit = false;
+            }
+        },
+        async deleteSavingEntry(entry) {
+            if (this.isSavingDeposit || !this.savingsTarget || !entry?.id) return;
+
+            const confirm = await this.$swal({
+                title: 'Remove Savings Entry?',
+                html: `<div class="small text-muted">Remove <strong>${this.formatPeso(entry.amount)}</strong>${entry.remarks ? ` (${this.escapeHtml(entry.remarks)})` : ''} from savings history?</div>`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Yes, remove',
+            });
+
+            if (!confirm.isConfirmed) return;
+
+            this.isSavingDeposit = true;
+            try {
+                const response = await axios.delete(`/api/wishlists/${this.savingsTarget.id}/savings/${entry.id}`);
+                const updated = response.data?.data;
+                if (updated) {
+                    this.syncWishlistItem(updated);
+                } else {
+                    await this.fetchWishlists();
+                }
+
+                this.$swal({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Removed',
+                    text: 'Savings entry removed.',
+                    showConfirmButton: false,
+                    timer: 3000,
+                });
+            } catch (error) {
+                this.$swal({
+                    icon: 'error',
+                    title: 'Action Failed',
+                    text: error.response?.data?.message || 'Failed to remove savings entry.',
+                });
+            } finally {
+                this.isSavingDeposit = false;
             }
         },
         escapeHtml(value) {
