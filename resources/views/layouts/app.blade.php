@@ -91,6 +91,7 @@
             opacity: 0.8;
         }
     </style>
+    @stack('styles')
 </head>
 
 <body>
@@ -128,9 +129,13 @@
                                 </a>
 
                                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+                                    <a class="dropdown-item" href="{{ url('settings') }}">
+                                        <i class="fa-solid fa-key me-2 text-muted"></i>{{ __('PIN & Security') }}
+                                    </a>
+                                    <div class="dropdown-divider"></div>
                                     <a class="dropdown-item" href="{{ route('logout') }}"
                                         onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                        {{ __('Logout') }}
+                                        <i class="fa-solid fa-right-from-bracket me-2 text-muted"></i>{{ __('Logout') }}
                                     </a>
 
                                     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
@@ -214,8 +219,9 @@
                                 <i class="fas fa-chevron-right small transition-all"></i>
                             </a>
                             <ul class="collapse list-unstyled ps-4 mt-1" id="settingsSubmenu">
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="categories"><i class="fa-solid fa-tags me-2 tiny-icon"></i> {{ __('Categories') }}</a></li>
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="sub-categories"><i class="fa-solid fa-bars me-2 tiny-icon"></i> {{ __('Sub Categories') }}</a></li>
+                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('categories') }}"><i class="fa-solid fa-tags me-2 tiny-icon"></i> {{ __('Categories') }}</a></li>
+                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('sub-categories') }}"><i class="fa-solid fa-bars me-2 tiny-icon"></i> {{ __('Sub Categories') }}</a></li>
+                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('settings') }}"><i class="fa-solid fa-key me-2 tiny-icon"></i> {{ __('PIN & Security') }}</a></li>
                             </ul>
                         </li>
                     </ul>
@@ -231,6 +237,7 @@
             @endguest
         </div>
     </div>
+    @stack('scripts')
 </body>
 
 </html>

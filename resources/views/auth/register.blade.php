@@ -61,6 +61,23 @@
                             </div>
                         </div>
 
+                        <div class="row mb-3">
+                            <label for="pin" class="col-md-4 col-form-label text-md-end">{{ __('Quick PIN (Optional)') }}</label>
+
+                            <div class="col-md-6">
+                                <input id="pin" type="password" inputmode="numeric" maxlength="6" pattern="\d{4,6}"
+                                    class="form-control @error('pin') is-invalid @enderror" name="pin"
+                                    placeholder="4–6 digit PIN for fast login">
+                                <div class="form-text">Optional 4–6 numeric digits for Windows-style quick unlock.</div>
+
+                                @error('pin')
+                                    <span class="invalid-feedback" role="alert">
+                                        <strong>{{ $message }}</strong>
+                                    </span>
+                                @enderror
+                            </div>
+                        </div>
+
                         <div class="row mb-0">
                             <div class="col-md-6 offset-md-4">
                                 <div class="d-grid">

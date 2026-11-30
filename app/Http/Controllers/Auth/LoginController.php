@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Illuminate\Http\Request;
 
 class LoginController extends Controller
 {
@@ -36,5 +37,27 @@ class LoginController extends Controller
     {
         $this->middleware('guest')->except('logout');
         $this->middleware('auth')->only('logout');
+    }
+
+    /**
+     * Show the simplified PIN login by default when at least one user has a PIN,
+     * falling back to email/password when requested or when no PINs are configured.
+     */
+    public function showLoginForm(Request $request)
+    {
+        $pinUsers = PinLoginController::getPinUsers();
+        $forcePasswordMode = $request->query('mode') === 'password'
+            || session()->has('errors') && (session('errors')->has('email') || session('errors')->has('password'))
+            || old('email') !== null;
+
+        if (! $forcePasswordMode && $pinUsers->isNotEmpty()) {
+            return view('auth.login-pin', [
+                'pinUsers' => $pinUsers,
+            ]);
+        }
+
+        return view('auth.login', [
+            'hasPinUsers' => $pinUsers->isNotEmpty(),
+        ]);
     }
 }

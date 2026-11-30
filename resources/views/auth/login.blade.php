@@ -47,12 +47,28 @@
                                 {{ __('Sign In') }}
                             </button>
                         </div>
+
+                        @if($hasPinUsers ?? false)
+                            <div class="text-center border-top pt-3 mt-3">
+                                <a href="{{ route('login.pin') }}" class="btn btn-outline-secondary w-100 rounded-3 fw-medium">
+                                    <i class="fa-solid fa-grip me-2"></i>{{ __('Sign in with Quick PIN') }}
+                                </a>
+                            </div>
+                        @else
+                            <div class="alert alert-light border small text-muted mt-3 mb-0">
+                                <i class="fa-solid fa-lightbulb text-warning me-1"></i>
+                                {{ __('Tip: After signing in, set up a 4–6 digit PIN in Settings for instant PC-style login.') }}
+                            </div>
+                        @endif
                     </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
+@endsection
+
+@push('styles')
 <style>
 /* Adjust floating labels to look cleaner */
 .form-floating > .form-control:focus ~ label,
@@ -65,4 +81,4 @@
     background-color: rgba(255, 255, 255, 0.9);
 }
 </style>
-@endsection
+@endpush

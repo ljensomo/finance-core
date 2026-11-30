@@ -429,13 +429,18 @@
     </div>
 
     <!-- Transaction Canvas -->
-    <div class="offcanvas offcanvas-end border-0 shadow" tabindex="-1" id="transactionModal" style="width: 550px;">
+    <div class="offcanvas offcanvas-end border-0 shadow" tabindex="-1" id="transactionModal" style="width: 500px;">
         
         <!-- Drawer Header -->
         <div class="offcanvas-header border-bottom py-3 px-4 flex-shrink-0">
             <h5 class="offcanvas-title fw-bolder d-flex align-items-center mb-0" id="transactionModalLabel">
-                <i class="fa-solid fa-money-bill-transfer me-3 fs-4" 
-                :class="form.type == '1' ? 'text-success' : 'text-danger'"></i>
+                <span
+                    class="d-inline-flex align-items-center justify-content-center rounded-circle me-3"
+                    :class="Number(form.type) === 1 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                    style="width: 36px; height: 36px;"
+                >
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                </span>
                 <span class="text-dark">{{ form.id ? 'Edit' : 'New' }} Transaction</span>
             </h5>
             <button type="button" class="btn-close shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -448,20 +453,20 @@
             <div class="offcanvas-body p-4 flex-grow-1" style="overflow-y: auto; min-height: 0;">
                 
                 <!-- Type Switcher -->
-                <div class="mb-4">
+                <div class="mb-3">
                     <div class="btn-group w-100 rounded-pill overflow-hidden border p-1 bg-light" role="group" aria-label="Transaction Type">
-                        <input type="radio" checked class="btn-check" name="type" id="expense" value="2" v-model="form.type" @change="loadCategories" required>
+                        <input type="radio" class="btn-check" name="type" id="expense" :value="2" v-model="form.type" @change="onTransactionTypeChange(2)">
                         <label 
-                            class="btn border-0 py-3 fw-bold d-flex align-items-center justify-content-center text-danger rounded-pill" 
-                            :class="form.type == 2 ? 'bg-danger-subtle border border-danger-subtle shadow-sm' : 'bg-transparent opacity-50'" 
+                            class="btn border-0 py-2 small fw-bold d-flex align-items-center justify-content-center text-danger rounded-pill" 
+                            :class="Number(form.type) === 2 ? 'bg-danger-subtle border border-danger-subtle shadow-sm' : 'bg-transparent opacity-50'" 
                             for="expense">
                                 <i class="fa-solid fa-circle-arrow-down me-2"></i> Expense
                         </label>
 
-                        <input type="radio" class="btn-check" name="type" id="income" value="1" v-model="form.type" @change="loadCategories">
+                        <input type="radio" class="btn-check" name="type" id="income" :value="1" v-model="form.type" @change="onTransactionTypeChange(1)">
                         <label 
-                            class="btn border-0 py-3 fw-bold d-flex align-items-center justify-content-center text-success rounded-pill" 
-                            :class="form.type == 1 ? 'bg-success-subtle border border-success-subtle shadow-sm' : 'bg-transparent opacity-50'" 
+                            class="btn border-0 py-2 small fw-bold d-flex align-items-center justify-content-center text-success rounded-pill" 
+                            :class="Number(form.type) === 1 ? 'bg-success-subtle border border-success-subtle shadow-sm' : 'bg-transparent opacity-50'" 
                             for="income">
                                 <i class="fa-solid fa-circle-arrow-up me-2"></i> Income
                         </label>
@@ -469,121 +474,115 @@
                 </div>
 
                 <!-- Amount Input -->
-                <div class="mb-4 text-center amount-container p-3 rounded-3 bg-light border">
-                    <label for="amount" class="form-label small text-uppercase fw-bold text-muted mb-1">Amount</label>
-                    <div class="input-group input-group-lg justify-content-center">
-                        <span class="input-group-text bg-transparent border-0 border-bottom fs-1 fw-black"
-                            :class="form.type == '1' ? 'text-success' : 'text-danger'">₱</span>
+                <div class="mb-3 p-3 rounded-3 bg-light border border-secondary-subtle">
+                    <label for="amount" class="form-label small text-uppercase fw-bold text-muted mb-1 d-block text-center">Amount</label>
+                    <div class="input-group justify-content-center align-items-baseline">
+                        <span class="input-group-text bg-transparent border-0 fs-2 fw-bold pe-1"
+                            :class="Number(form.type) === 1 ? 'text-success' : 'text-danger'">₱</span>
                         <input 
                             type="number" 
-                            class="form-control bg-transparent border-0 border-bottom ps-1 fs-1 fw-black shadow-none text-center" 
-                            :class="form.type == '1' ? 'text-success' : 'text-danger'"
+                            class="form-control bg-transparent border-0 border-bottom rounded-0 px-1 py-1 fs-2 fw-bold font-monospace shadow-none text-center" 
+                            :class="Number(form.type) === 1 ? 'text-success' : 'text-danger'"
                             id="amount" 
-                            step="0.01" 
+                            step="0.01"
+                            min="0.01"
                             placeholder="0.00" 
                             v-model="form.amount" 
                             required
-                            style="max-width: 200px;"
+                            style="max-width: 220px;"
                         >
                     </div>
                 </div>
 
                 <!-- Description & Date Inputs -->
-                <div class="row g-2 mb-4">
+                <div class="row g-3 mb-3">
                     <div class="col-7">
-                        <div class="form-floating custom-floating">
-                            <input 
-                                type="text" 
-                                class="form-control border-0 border-bottom rounded-0 px-2 pt-4 pb-2 shadow-none focus-ring" 
-                                :class="form.type == '1' ? 'focus-ring-success' : 'focus-ring-danger'"
-                                id="description" 
-                                placeholder="What was this for?" 
-                                v-model="form.description" 
-                                required
-                            >
-                            <label for="description" class="text-muted ps-2 pt-2">Description</label>
-                        </div>
+                        <label for="description" class="form-label small fw-semibold text-muted mb-1">Description</label>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            id="description" 
+                            placeholder="e.g. Groceries, Salary..." 
+                            v-model="form.description"
+                        >
                     </div>
 
                     <div class="col-5">
-                        <div class="form-floating custom-floating">
-                            <input 
-                                type="date" 
-                                class="form-control border-0 border-bottom rounded-0 px-2 pt-4 pb-2 shadow-none" 
-                                id="date" 
-                                placeholder="YYYY-MM-DD" 
-                                v-model="form.date" 
-                                required
-                            >
-                            <label for="date" class="text-muted ps-2 pt-2">Date</label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Category Grid -->
-                <div class="mb-4">
-                    <label class="form-label small text-uppercase fw-bold text-muted d-block mb-1">Category</label>
-                    <div class="interactive-scroll-container p-2 border rounded-3 bg-white" style="max-height: 160px; overflow-y: auto;">
-                        <div class="row g-2">
-                            <div class="col-4" v-for="category in categories" :key="category.id">
-                                <button 
-                                    type="button" 
-                                    class="btn btn-sm w-100 py-2 px-1 border rounded-3 text-center transition-all d-flex flex-column align-items-center justify-content-center option-card"
-                                    :class="form.category_id === category.id 
-                                        ? (form.type == '1' ? 'bg-success-subtle text-success border-success-subtle shadow-sm' : 'bg-danger-subtle text-danger border-danger shadow-sm') 
-                                        : 'btn-light text-dark border-0 bg-light'"
-                                    @click="form.category_id = category.id"
-                                >
-                                    <i :class="[category.icon || 'fa-solid fa-layer-group', 'fs-6 mb-1']"></i>
-                                    <span class="small text-truncate w-100 fw-medium" style="font-size: 0.72rem;">
-                                        {{ category.name }}
-                                    </span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Budget Source -->
-                <div class="mb-4">
-                    <label class="form-label small text-uppercase fw-bold text-muted d-block mb-1">Budget Source</label>
-                    <div class="interactive-scroll-container p-2 border rounded-3 bg-white" style="max-height: 140px; overflow-y: auto;">
-                        <div class="d-flex flex-column gap-1">
-                            <button 
-                                type="button" 
-                                v-for="budget in budgets" 
-                                :key="budget.id"
-                                class="btn btn-sm w-100 py-2 px-3 border rounded-3 text-start transition-all d-flex align-items-center gap-2 option-card shadow-none"
-                                :class="form.budget_id === budget.id 
-                                    ? (form.type == '1' ? 'bg-success-subtle text-success border-success-subtle shadow-sm' : 'bg-danger-subtle text-danger border-danger shadow-sm') 
-                                    : 'btn-light text-dark border-0 bg-light'"
-                                @click="selectBudget(budget.id)"
-                            >
-                                <i class="fa-solid fa-wallet fs-6"></i>
-                                <span class="small text-truncate fw-medium" style="font-size: 0.75rem;">
-                                    {{ budget.budget_name }}
-                                </span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Specific Tag -->
-                <div class="mb-3" v-if="tags && tags.length">
-                    <label class="form-label small text-uppercase fw-bold text-muted d-block mb-1">Specific Tag</label>
-                    <div class="d-flex flex-wrap gap-2 p-2 border rounded-3 bg-white" style="max-height: 120px; overflow-y: auto;">
-                        <button 
-                            type="button" 
-                            v-for="tag in tags" 
-                            :key="tag.id"
-                            class="btn btn-sm rounded-pill px-3 py-1 transition-all border d-flex align-items-center gap-1"
-                            :class="form.budget_item_id === tag.id 
-                                ? (form.type == '1' ? 'bg-success-subtle text-success border-success-subtle shadow-sm' : 'bg-danger-subtle text-danger border-danger shadow-sm') 
-                                : 'btn-light text-secondary border-0 bg-light'"
-                            @click="form.budget_item_id = tag.id"
+                        <label for="date" class="form-label small fw-semibold text-muted mb-1">Date</label>
+                        <input 
+                            type="date" 
+                            class="form-control" 
+                            id="date" 
+                            v-model="form.date" 
+                            required
                         >
-                            <span class="fw-bold" style="font-size: 0.75rem;">#{{ tag.tag }}</span>
+                    </div>
+                </div>
+
+                <!-- Category Chips -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label small fw-semibold text-muted mb-0">Category</label>
+                        <span v-if="!categories.length" class="small text-muted">No categories found</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button
+                            v-for="category in categories"
+                            :key="category.id"
+                            type="button"
+                            class="btn btn-sm rounded-pill px-3 py-1 d-inline-flex align-items-center gap-2 transition-all option-card border"
+                            :class="Number(form.category_id) === Number(category.id)
+                                ? (Number(form.type) === 1 ? 'bg-success-subtle text-success border-success shadow-sm fw-semibold' : 'bg-danger-subtle text-danger border-danger shadow-sm fw-semibold')
+                                : 'bg-white text-dark border-secondary-subtle'"
+                            @click="form.category_id = category.id"
+                        >
+                            <i
+                                :class="category.icon || 'fa-solid fa-tag'"
+                                class="small"
+                                :style="Number(form.category_id) !== Number(category.id) && category.color ? { color: category.color } : {}"
+                            ></i>
+                            <span class="small">{{ category.name }}</span>
                         </button>
+                    </div>
+                </div>
+
+                <!-- Budget Source & Specific Tag (Expense only) -->
+                <div v-if="Number(form.type) === 2" class="p-3 rounded-3 bg-light-subtle border border-secondary-subtle">
+                    <div class="small fw-semibold text-muted mb-2 d-flex align-items-center gap-1">
+                        <i class="fa-solid fa-wallet text-primary small"></i>
+                        <span>Budget Allocation <span class="fw-normal">(Optional)</span></span>
+                    </div>
+
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label for="tx_budget_id" class="form-label extra-small text-muted mb-1">Budget Source</label>
+                            <select
+                                id="tx_budget_id"
+                                class="form-select form-select-sm"
+                                v-model="form.budget_id"
+                                @change="onBudgetSelectChange"
+                            >
+                                <option :value="null">Unallocated</option>
+                                <option v-for="budget in budgets" :key="budget.id" :value="budget.id">
+                                    {{ budget.budget_name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-6">
+                            <label for="tx_budget_item_id" class="form-label extra-small text-muted mb-1">Specific Tag</label>
+                            <select
+                                id="tx_budget_item_id"
+                                class="form-select form-select-sm"
+                                v-model="form.budget_item_id"
+                                :disabled="!form.budget_id || !tags.length"
+                            >
+                                <option :value="null">{{ !form.budget_id ? 'Select budget first' : (tags.length ? 'No Tag' : 'No tags') }}</option>
+                                <option v-for="tag in tags" :key="tag.id" :value="tag.id">
+                                    #{{ tag.tag }}
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -598,9 +597,15 @@
                 >
                     Cancel
                 </button>
-                <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold">
-                    <i class="fa-solid fa-check me-1"></i>
-                    Save
+                <button
+                    type="submit"
+                    class="btn rounded-pill px-4 fw-bold"
+                    :class="Number(form.type) === 1 ? 'btn-success' : 'btn-primary'"
+                    :disabled="isSubmitting"
+                >
+                    <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <i v-else class="fa-solid fa-check me-1"></i>
+                    {{ form.id ? 'Update Transaction' : (Number(form.type) === 1 ? 'Add Income' : 'Add Expense') }}
                 </button>
             </div>
         </form>
@@ -686,6 +691,7 @@
                 isTableLoading: true,
                 isMetricsLoading: true,
                 isEditing: false,
+                isSubmitting: false,
                 fields: [
                     { key: 'type', label: 'Type', sortable: true },
                     { key: 'formatted_date', label: 'Date', sortable: true },
@@ -882,47 +888,72 @@
             },
             add(modalId) {
                 this.isEditing = false;
+                this.tags = [];
                 this.form = {
-                        id: null,
-                        type: null,
-                        date: new Date().toISOString().split('T')[0],
-                        description: '',
-                        amount: null,
-                        category_id: null,
-                    };
+                    id: null,
+                    type: 2,
+                    date: new Date().toISOString().split('T')[0],
+                    description: '',
+                    amount: null,
+                    category_id: null,
+                    budget_id: null,
+                    budget_item_id: null,
+                };
+                this.loadCategories();
                 this.openModal(modalId);
-
+                this.$nextTick(() => {
+                    document.getElementById('amount')?.focus();
+                });
+            },
+            validateTransactionForm() {
+                if (this.form.amount === null || this.form.amount === '' || Number(this.form.amount) <= 0) {
+                    return 'Please enter an amount greater than 0.';
+                }
+                if (!this.form.date) {
+                    return 'Please select a transaction date.';
+                }
+                if (!this.form.category_id) {
+                    return 'Please select a category.';
+                }
+                return null;
             },
             submitForm(e) {
                 e.preventDefault();
+                if (this.isSubmitting) return;
 
-                if(this.isEditing){
-                    this.saveItem({
-                        url: `/api/transactions/${this.form.id}`,
-                        data: this.form,
-                        method: 'put',
-                        successMessage: 'Transaction updated successfully!',
-                        errorMessage: 'Failed to update transaction.',
-                        callback: () => {
-                            e.target.reset();
-                            this.editing = false;
-                            this.fetchTransactions();
-                            this.closeModal('transactionModal');
-                        }
+                const validationError = this.validateTransactionForm();
+                if (validationError) {
+                    this.$swal({
+                        icon: 'warning',
+                        title: 'Check Transaction Fields',
+                        text: validationError,
                     });
-                }else{
-                    this.saveItem({
-                        url: '/api/transactions',
-                        data: this.form,
-                        successMessage: 'Transaction added successfully!',
-                        errorMessage: 'Failed to add transaction.',
-                        callback: () => {
-                            e.target.reset();
-                            this.fetchTransactions();
-                            this.closeModal('transactionModal');
-                        }
-                    });
+                    return;
                 }
+
+                const isExpense = Number(this.form.type) === 2;
+                const payload = {
+                    ...this.form,
+                    type: Number(this.form.type),
+                    budget_id: isExpense ? (this.form.budget_id || null) : null,
+                    budget_item_id: isExpense && this.form.budget_id ? (this.form.budget_item_id || null) : null,
+                };
+
+                this.isSubmitting = true;
+                this.saveItem({
+                    url: this.isEditing ? `/api/transactions/${this.form.id}` : '/api/transactions',
+                    data: payload,
+                    method: this.isEditing ? 'put' : 'post',
+                    successMessage: this.isEditing ? 'Transaction updated successfully!' : 'Transaction added successfully!',
+                    errorMessage: this.isEditing ? 'Failed to update transaction.' : 'Failed to add transaction.',
+                    callback: () => {
+                        this.isEditing = false;
+                        this.fetchTransactions();
+                        this.closeModal('transactionModal');
+                    }
+                }).finally(() => {
+                    this.isSubmitting = false;
+                });
             },
             fetchTransaction(id) {
                 this.fetchItem({
@@ -930,9 +961,19 @@
                     successMessage: 'Transaction fetched successfully!',
                     errorMessage: 'Failed to fetch transaction.',
                     callback: (response) => {
-                        this.form = response;
+                        this.form = {
+                            ...response,
+                            type: Number(response.type || 2),
+                            date: response.date ? String(response.date).slice(0, 10) : new Date().toISOString().split('T')[0],
+                            budget_id: response.budget_id ?? null,
+                            budget_item_id: response.budget_item_id ?? null,
+                        };
                         this.loadCategories();
-                        this.fetchTags();
+                        if (this.form.budget_id) {
+                            this.fetchTags();
+                        } else {
+                            this.tags = [];
+                        }
                         this.isEditing = true;
                         this.openModal('transactionModal');
                     }
@@ -970,6 +1011,24 @@
             loadCategories() {
                 this.categories = [];
                 this.fetchCategories(this.form.type);
+            },
+            onTransactionTypeChange(type) {
+                this.form.type = Number(type);
+                this.form.category_id = null;
+                if (this.form.type !== 2) {
+                    this.form.budget_id = null;
+                    this.form.budget_item_id = null;
+                    this.tags = [];
+                }
+                this.loadCategories();
+            },
+            onBudgetSelectChange() {
+                this.form.budget_item_id = null;
+                if (this.form.budget_id) {
+                    this.fetchTags();
+                } else {
+                    this.tags = [];
+                }
             },
             async syncTransactions() {
                 this.isLoading = true;

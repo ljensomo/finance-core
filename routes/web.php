@@ -15,6 +15,8 @@ use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetItemController;
 use App\Http\Controllers\WishlistCategoryController;
 use App\Http\Controllers\WishlistGroupController;
+use App\Http\Controllers\Auth\PinLoginController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Auth;
 
 Route::get('/', function () {
@@ -22,6 +24,9 @@ Route::get('/', function () {
 });
 
 Auth::routes();
+
+Route::get('/login/pin', [PinLoginController::class, 'showPinLogin'])->name('login.pin');
+Route::post('/login/pin', [PinLoginController::class, 'login'])->name('login.pin.submit');
 
 Route::get('/home', [HomeController::class, 'index'])->name('home');
 
@@ -31,6 +36,7 @@ Route::middleware('auth:web')->group(function(){
         'dashboard' => [],
         'monthly-dashboard' => [],
         'reports' => [],
+        'settings' => [],
         'transactions' => [
             'controller' => TransactionController::class,
             'list' => true, 'show' => true,'store' => true, 'update' => true, 'destroy' => true
@@ -122,5 +128,10 @@ Route::middleware('auth:web')->group(function(){
     // Wishlist Groups Routes
     Route::get('/wishlist-groups', [WishlistGroupController::class, 'index']);
     Route::post('/wishlist-groups', [WishlistGroupController::class, 'store']);
+
+    // Security & PIN Settings Routes
+    Route::get('/api/settings/pin-status', [SettingsController::class, 'pinStatus'])->name('settings.pinStatus');
+    Route::post('/api/settings/pin', [SettingsController::class, 'updatePin'])->name('settings.pinUpdate');
+    Route::delete('/api/settings/pin', [SettingsController::class, 'removePin'])->name('settings.pinDelete');
 });
 

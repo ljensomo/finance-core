@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 
 class RegisterController extends Controller
@@ -52,6 +53,9 @@ class RegisterController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'pin' => ['nullable', 'string', 'regex:/^\d{4,6}$/'],
+        ], [
+            'pin.regex' => 'Quick login PIN must be 4 to 6 numeric digits.',
         ]);
     }
 
@@ -63,10 +67,16 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        return User::create([
+        $attributes = [
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
-        ]);
+        ];
+
+        if (! empty($data['pin']) && Schema::hasColumn('users', 'pin')) {
+            $attributes['pin'] = Hash::make($data['pin']);
+        }
+
+        return User::create($attributes);
     }
 }
