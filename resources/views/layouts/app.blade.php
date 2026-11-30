@@ -220,7 +220,7 @@
                         </li>
                     </ul>
                 </nav>
-                <main class="flex-grow-1 py-4" style="margin-top: 50px; padding-left: 250px; background-color: #e9ecef !important; height: 100vh;">
+                <main class="flex-grow-1 py-4" style="margin-top: 50px; padding-left: 250px; background-color: #e9ecef !important; min-height: calc(100vh - 50px); min-width: 0;">
                     @yield('content')
                 </main>
             @endauth

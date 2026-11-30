@@ -128,21 +128,40 @@
                     <div class="card-body p-3 d-flex flex-column justify-content-between">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <span class="text-muted small fw-medium text-uppercase">Expense Trend</span>
-                            <i class="fa-solid fa-chart-line text-primary small"></i>
-                        </div>
-                        
-                        <!-- Graph Placeholder Container -->
-                        <div class="d-flex align-items-center justify-content-center flex-grow-1 py-2">
-                            <!-- Chart Component Goes Here -->
-                            <div class="text-center text-muted">
-                                <i class="fa-solid fa-chart-column fa-xl text-primary-subtle mb-1"></i>
-                                <span class="d-block extra-small text-secondary">Mini Graph</span>
+                            <div class="icon-box bg-primary-subtle text-primary px-2 py-1 rounded-circle">
+                                <i class="fa-solid fa-chart-line small"></i>
                             </div>
                         </div>
 
-                        <div class="border-top pt-2 mt-1 d-flex justify-content-between align-items-center">
+                        <!-- Graph Container -->
+                        <div class="d-flex align-items-center justify-content-center flex-grow-1 py-1" style="height: 88px; position: relative;">
+                            <div v-if="isMetricsLoading" class="placeholder-glow w-100">
+                                <span class="placeholder col-12 bg-secondary rounded" style="height: 64px;"></span>
+                            </div>
+                            <canvas
+                                v-else-if="hasExpenseTrendData"
+                                ref="expenseTrendCanvas"
+                                aria-label="Last 6 months expense trend chart"
+                            ></canvas>
+                            <div v-else class="text-center text-muted">
+                                <i class="fa-solid fa-chart-line fa-lg text-secondary-subtle mb-1"></i>
+                                <span class="d-block extra-small text-secondary">No expenses in last 6 months</span>
+                            </div>
+                        </div>
+
+                        <div class="border-top pt-2 mt-2 d-flex justify-content-between align-items-center">
                             <span class="text-muted extra-small">Last 6 Months</span>
-                            <span class="badge bg-light text-secondary border extra-small">Active</span>
+                            <div v-if="isMetricsLoading" class="placeholder-glow w-25 text-end">
+                                <span class="placeholder col-12 bg-secondary rounded"></span>
+                            </div>
+                            <span
+                                v-else
+                                class="badge rounded-pill extra-small fw-semibold"
+                                :class="expenseTrendBadge.class"
+                                :title="expenseTrendBadge.title"
+                            >
+                                {{ expenseTrendBadge.label }}
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -162,7 +181,7 @@
 
                     <div class="card-body">
                         <div class="row g-3 mb-4 align-items-center">
-                            <div class="col-md-6 d-flex gap-2">
+                            <div class="col-xl-5 d-flex flex-wrap gap-2">
                                 <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add('transactionModal')"><i class="fa-solid fa-plus me-2"></i>Add Transaction</button>
                                 <button 
                                     class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle fw-medium rounded-pill px-3 shadow-sm btn-disabled-soft" 
@@ -179,12 +198,12 @@
                                     <i class="fa-solid fa-arrows-rotate me-2"></i>Sync Google Sheet Transactions
                                 </button>
                             </div>
-                            <div class="col-md-6 d-flex gap-2 align-items-center">
-                                <!-- Category Select -->
+                            <div class="col-xl-7 d-flex flex-wrap flex-md-nowrap gap-2 align-items-center">
+                                <!-- Budget Source Select -->
                                 <div class="input-group input-group-sm filter-dropdown-group rounded-pill overflow-hidden shadow-sm">
                                     <!-- Icon Prefix (Rounded Start) -->
                                     <span class="input-group-text bg-light border-secondary-subtle text-muted rounded-start-pill ps-3">
-                                        <i class="fa-solid fa-filter small"></i>
+                                        <i class="fa-solid fa-wallet small"></i>
                                     </span>
 
                                     <!-- Select Element (Rounded End) -->
@@ -192,9 +211,12 @@
                                         v-model="selectedBudget" 
                                         size="sm" 
                                         class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-4"
+                                        aria-label="Filter by budget source"
                                     >
                                         <option value="">All Budgets</option>
-                                        <option v-for="budget in budgets" :key="budget.id" :value="budget.id">
+                                        <option value="unallocated">Unallocated</option>
+                                        <option value="income">Income Source</option>
+                                        <option v-for="budget in filterBudgets" :key="budget.id" :value="String(budget.id)">
                                             {{ budget.budget_name }}
                                         </option>
                                     </BFormSelect>
@@ -204,15 +226,17 @@
                                 <div class="input-group input-group-sm filter-dropdown-group rounded-pill overflow-hidden shadow-sm">
                                     <!-- Icon Prefix (Rounded Start) -->
                                     <span class="input-group-text bg-light border-secondary-subtle text-muted rounded-start-pill ps-3">
-                                        <i class="fa-solid fa-filter small"></i>
+                                        <i class="fa-solid fa-tag small"></i>
                                     </span>
                                     <BFormSelect 
                                         v-model="selectedCategory" 
                                         size="sm" 
                                         class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-4"
+                                        aria-label="Filter by category"
                                     >
                                         <option value="">All Categories</option>
-                                        <option v-for="category in categories" :key="category.id" :value="category.id">
+                                        <option value="uncategorized">Uncategorized</option>
+                                        <option v-for="category in filterCategories" :key="category.id" :value="String(category.id)">
                                             {{ category.name }}
                                         </option>
                                     </BFormSelect>
@@ -230,19 +254,41 @@
                                         v-model="filter"
                                         placeholder="Type to Search..."
                                         size="sm"
-                                        class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-3"
+                                        class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary pe-3"
+                                        :class="filter ? 'border-end-0' : 'rounded-end-pill'"
                                     />
+
+                                    <button
+                                        v-if="filter"
+                                        type="button"
+                                        class="btn btn-light border border-secondary-subtle border-start-0 rounded-end-pill text-muted px-2"
+                                        title="Clear search"
+                                        @click="filter = ''"
+                                    >
+                                        <i class="fa-solid fa-xmark small"></i>
+                                    </button>
                                 </div>
+
+                                <button
+                                    v-if="hasActiveFilters"
+                                    type="button"
+                                    class="btn btn-sm btn-outline-secondary rounded-pill px-3 flex-shrink-0"
+                                    title="Clear all filters"
+                                    @click="resetFilters"
+                                >
+                                    Reset
+                                </button>
                             </div>
                         </div>
                         <div class="table-responsive rounded-3 overflow-hidden border border-secondary-subtle">
                             <BTable
-                                :items="transactions"
+                                :items="filteredTransactions"
                                 :fields="fields"
                                 :per-page="perPage"
                                 :current-page="currentPage"
-                                :filter="filter"
                                 :busy="isTableLoading"
+                                show-empty
+                                empty-text="No transactions match the selected filters."
                                 striped
                                 small
                                 hover
@@ -360,11 +406,11 @@
                             <div class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
                                 <p class="mb-0 text-muted small fw-medium">
                                     Showing {{ Number(startRow).toLocaleString() }}–{{ Number(endRow).toLocaleString() }} 
-                                        of {{ Number(transactions.length).toLocaleString() }} rows
+                                        of {{ Number(filteredTransactions.length).toLocaleString() }} rows
                                 </p>
                                 <BPagination
                                     v-model="currentPage"
-                                    :total-rows="transactions.length"
+                                    :total-rows="filteredTransactions.length"
                                     :per-page="perPage"
                                     align="end"
                                     size="sm"
@@ -594,7 +640,27 @@
 
 <script>
     import LoadingModal from './Shared/LoadingModal.vue';
-    import { ref } from 'vue'
+    import { ref } from 'vue';
+    import {
+        Chart,
+        Tooltip,
+        LineController,
+        LineElement,
+        CategoryScale,
+        LinearScale,
+        PointElement,
+        Filler,
+    } from 'chart.js';
+
+    Chart.register(
+        Tooltip,
+        LineController,
+        LineElement,
+        CategoryScale,
+        LinearScale,
+        PointElement,
+        Filler
+    );
 
     export default {
         components: {
@@ -604,6 +670,14 @@
             this.fetchTransactions();
             this.loadCategories();
             this.fetchBudgets();
+            this.fetchFilterCategories();
+            this.fetchFilterBudgets();
+        },
+        beforeUnmount() {
+            if (this.expenseTrendChart) {
+                this.expenseTrendChart.destroy();
+                this.expenseTrendChart = null;
+            }
         },
         data() {
             return {
@@ -625,10 +699,14 @@
                 perPage: ref(10),
                 currentPage: ref(1),
                 rows: ref(0),
-                filter: ref(''),
+                filter: '',
+                selectedBudget: '',
+                selectedCategory: '',
                 transactions: [],
                 categories: [],
+                filterCategories: [],
                 budgets: [],
+                filterBudgets: [],
                 tags: [],
                 form: {
                     id: null,
@@ -646,6 +724,11 @@
                 currentMonthExpense: 0,
                 totalIncome: 0,
                 totalExpense: 0,
+                expenseTrendChart: null,
+                expenseTrendLabels: [],
+                expenseTrendFullLabels: [],
+                expenseTrendValues: [],
+                expenseTrendChangePercent: null,
                 // animations
                 activeAnimations: 0,
                 animatedCurrentMonthIncome: 0,
@@ -655,6 +738,15 @@
             };
         },
         watch:{
+            selectedBudget() {
+                this.currentPage = 1;
+            },
+            selectedCategory() {
+                this.currentPage = 1;
+            },
+            filter() {
+                this.currentPage = 1;
+            },
             currentMonthIncome(newVal, oldVal) {
                 this.animateCount('animatedCurrentMonthIncome', oldVal, newVal);
             },
@@ -669,36 +761,124 @@
             },
         },
         computed: {
+            hasActiveFilters() {
+                return Boolean(this.selectedBudget || this.selectedCategory || (this.filter || '').trim());
+            },
+            filteredTransactions() {
+                const items = Array.isArray(this.transactions) ? this.transactions : [];
+                const query = (this.filter || '').trim().toLowerCase();
+                const budgetFilter = String(this.selectedBudget || '');
+                const categoryFilter = String(this.selectedCategory || '');
+
+                return items.filter((item) => {
+                    const isIncome = Number(item.type) === 1 || Number(item.category?.type) === 1;
+
+                    if (budgetFilter) {
+                        if (budgetFilter === 'income') {
+                            if (!isIncome) return false;
+                        } else if (budgetFilter === 'unallocated') {
+                            if (isIncome || item.budget_id) return false;
+                        } else if (String(item.budget_id || '') !== budgetFilter) {
+                            return false;
+                        }
+                    }
+
+                    if (categoryFilter) {
+                        if (categoryFilter === 'uncategorized') {
+                            if (item.category_id) return false;
+                        } else if (String(item.category_id || '') !== categoryFilter) {
+                            return false;
+                        }
+                    }
+
+                    if (!query) return true;
+
+                    const typeLabel = Number(item.type) === 1 ? 'income' : 'expense';
+                    const searchable = [
+                        typeLabel,
+                        item.formatted_date,
+                        item.date,
+                        item.description,
+                        item.amount,
+                        item.category?.name,
+                        item.budget?.budget_name,
+                        item.budget_item?.tag,
+                    ]
+                        .filter((val) => val !== null && val !== undefined)
+                        .map((val) => String(val).toLowerCase());
+
+                    return searchable.some((val) => val.includes(query));
+                });
+            },
             paginatedItems() {
-                const start = (this.currentPage - 1) * this.perPage.value;
-                const end = start + this.perPage.value;
-                return this.transactions.slice(start, end);
+                const start = (this.currentPage - 1) * this.perPage;
+                const end = start + this.perPage;
+                return this.filteredTransactions.slice(start, end);
             },
             startRow() {
-                return this.transactions.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
+                return this.filteredTransactions.length === 0 ? 0 : (this.currentPage - 1) * this.perPage + 1;
             },
             endRow() {
-                return Math.min(this.currentPage * this.perPage, this.transactions.length)
+                return Math.min(this.currentPage * this.perPage, this.filteredTransactions.length);
+            },
+            hasExpenseTrendData() {
+                return Array.isArray(this.expenseTrendValues) && this.expenseTrendValues.some((v) => Number(v) > 0);
+            },
+            expenseTrendBadge() {
+                const change = this.expenseTrendChangePercent;
+                if (change === null || change === undefined) {
+                    const sixMonthTotal = (this.expenseTrendValues || []).reduce((sum, v) => sum + Number(v || 0), 0);
+                    return {
+                        label: sixMonthTotal > 0 ? this.formatPeso(sixMonthTotal) : 'No data',
+                        class: 'bg-light text-secondary border',
+                        title: '6-month expense total',
+                    };
+                }
+                if (change > 0) {
+                    return {
+                        label: `↑ ${change}% vs last mo`,
+                        class: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+                        title: 'Expenses increased compared to last month',
+                    };
+                }
+                if (change < 0) {
+                    return {
+                        label: `↓ ${Math.abs(change)}% vs last mo`,
+                        class: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+                        title: 'Expenses decreased compared to last month',
+                    };
+                }
+                return {
+                    label: '0% vs last mo',
+                    class: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+                    title: 'Same spending as last month',
+                };
             },
         },
         methods: {
-            fetchTransactions() {
-                axios.get('/api/transactions').then(response => {
+            async fetchTransactions() {
+                try {
+                    const response = await axios.get('/api/transactions');
                     this.transactions = response.data;
                     this.rows = this.transactions.length;
-                }).catch(error => {
+                } catch (error) {
                     console.error('Error fetching transactions:', error);
-                }).finally(() => {
+                } finally {
                     this.isTableLoading = false;
 
-                    // generate dashboard metrics after transactions are fetched
-                    this.getCurrentMonthExpenses();
-                    this.getOverallExpenses();
-                    this.getCurrentMonthIncome();
-                    this.getOverallIncome();
+                    await Promise.all([
+                        this.getCurrentMonthExpenses(),
+                        this.getOverallExpenses(),
+                        this.getCurrentMonthIncome(),
+                        this.getOverallIncome(),
+                        this.getExpenseTrend(),
+                    ]);
 
                     this.isMetricsLoading = false;
-                });
+                    this.$nextTick(() => {
+                        this.renderExpenseTrendChart();
+                    });
+                }
             },
             add(modalId) {
                 this.isEditing = false;
@@ -819,6 +999,26 @@
                     console.error('Error fetching budgets:', error);
                 });
             },
+            fetchFilterBudgets() {
+                axios.get('/api/budgets').then(response => {
+                    this.filterBudgets = Array.isArray(response.data) ? response.data : [];
+                }).catch(error => {
+                    console.error('Error fetching filter budgets:', error);
+                });
+            },
+            fetchFilterCategories() {
+                axios.get('/api/categories').then(response => {
+                    this.filterCategories = Array.isArray(response.data) ? response.data : [];
+                }).catch(error => {
+                    console.error('Error fetching filter categories:', error);
+                });
+            },
+            resetFilters() {
+                this.selectedBudget = '';
+                this.selectedCategory = '';
+                this.filter = '';
+                this.currentPage = 1;
+            },
             fetchTags(){
                 const budget_id = this.form.budget_id;
                 axios.get(`/budget-items/${budget_id}`).then(response => {
@@ -869,9 +1069,103 @@
                     this.totalIncome = response.data.total_overall_income;
                 } catch (error) {
                     console.error('Error fetching overall income:', error);
-                } finally {
-                    // this.isMetricsLoading = false;
                 }
+            },
+            async getExpenseTrend() {
+                try {
+                    const response = await axios.get('/dashboard/expense-trend');
+                    const data = response.data || {};
+                    this.expenseTrendLabels = Array.isArray(data.labels) ? data.labels : [];
+                    this.expenseTrendFullLabels = Array.isArray(data.fullLabels) ? data.fullLabels : [];
+                    this.expenseTrendValues = Array.isArray(data.values) ? data.values : [];
+                    this.expenseTrendChangePercent = data.changePercent ?? null;
+                } catch (error) {
+                    console.error('Error fetching expense trend:', error);
+                }
+            },
+            renderExpenseTrendChart() {
+                const canvas = this.$refs.expenseTrendCanvas;
+                if (!canvas || !this.hasExpenseTrendData) {
+                    if (this.expenseTrendChart) {
+                        this.expenseTrendChart.destroy();
+                        this.expenseTrendChart = null;
+                    }
+                    return;
+                }
+
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height || 88);
+                gradient.addColorStop(0, 'rgba(220, 53, 69, 0.25)');
+                gradient.addColorStop(1, 'rgba(220, 53, 69, 0.0)');
+
+                if (this.expenseTrendChart) {
+                    this.expenseTrendChart.destroy();
+                }
+
+                const fullLabels = this.expenseTrendFullLabels;
+                const formatPeso = this.formatPeso;
+
+                this.expenseTrendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: this.expenseTrendLabels,
+                        datasets: [
+                            {
+                                label: 'Expenses',
+                                data: this.expenseTrendValues,
+                                borderColor: '#dc3545',
+                                backgroundColor: gradient,
+                                fill: true,
+                                tension: 0.35,
+                                borderWidth: 2,
+                                pointRadius: 2.5,
+                                pointHoverRadius: 5,
+                                pointBackgroundColor: '#dc3545',
+                                pointBorderColor: '#ffffff',
+                                pointBorderWidth: 1.5,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                displayColors: false,
+                                callbacks: {
+                                    title(items) {
+                                        const idx = items?.[0]?.dataIndex ?? 0;
+                                        return fullLabels[idx] || items?.[0]?.label || '';
+                                    },
+                                    label(item) {
+                                        return formatPeso(item.parsed.y || 0);
+                                    },
+                                },
+                            },
+                        },
+                        scales: {
+                            x: {
+                                grid: { display: false },
+                                border: { display: false },
+                                ticks: {
+                                    font: { size: 10 },
+                                    color: '#6c757d',
+                                    maxRotation: 0,
+                                },
+                            },
+                            y: {
+                                display: false,
+                                beginAtZero: true,
+                                grace: '12%',
+                            },
+                        },
+                    },
+                });
             },
             // animation functions
             animateCount(key, start, end, duration = 300) {

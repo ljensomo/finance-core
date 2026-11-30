@@ -83,6 +83,11 @@ class Wishlist extends Model
         return $this->belongsTo(WishlistCategory::class, 'category');
     }
 
+    public function group(): BelongsTo
+    {
+        return $this->belongsTo(WishlistGroup::class, 'wishlist_group_id');
+    }
+
     // Accessors
     public function getTypeLabelAttribute(): string
     {

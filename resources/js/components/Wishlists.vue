@@ -12,18 +12,43 @@
             </div>
 
             <div class="card-body">
-                <!-- Mini Wishlist Dashboard (Static Preview) -->
+                <!-- Mini Wishlist Dashboard -->
                 <div class="row g-3 mb-4">
                     <div class="col-6 col-lg-3">
-                        <div class="border border-secondary-subtle rounded-3 p-3 bg-light-subtle h-100">
+                        <div
+                            class="border rounded-3 p-3 bg-light-subtle h-100 wishlist-stat-card"
+                            :class="statusFilter === 'active' ? 'border-primary shadow-sm' : 'border-secondary-subtle'"
+                            role="button"
+                            title="Click to filter active goals"
+                            @click="toggleStatusCardFilter('active')"
+                        >
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="small text-muted fw-semibold">Active Goals</span>
-                                <i class="fa-solid fa-piggy-bank text-primary small"></i>
+                                <span class="d-inline-flex align-items-center gap-2">
+                                    <span
+                                        v-if="!isTableLoading && dashboardStats.readyCount > 0"
+                                        class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle"
+                                        style="font-size: 0.7rem;"
+                                    >
+                                        {{ dashboardStats.readyCount }} ready
+                                    </span>
+                                    <i class="fa-solid fa-piggy-bank text-primary small"></i>
+                                </span>
                             </div>
-                            <div class="fw-bold fs-5">6</div>
-                            <div class="small text-muted mt-1">
-                                4 purchase · 2 travel
-                            </div>
+                            <template v-if="isTableLoading">
+                                <div class="placeholder-glow my-1">
+                                    <span class="placeholder col-4 bg-secondary rounded py-2"></span>
+                                </div>
+                                <div class="placeholder-glow mt-2">
+                                    <span class="placeholder col-8 bg-secondary rounded"></span>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="fw-bold fs-5">{{ dashboardStats.activeCount }}</div>
+                                <div class="small text-muted mt-1">
+                                    {{ dashboardStats.activePurchaseCount }} purchase · {{ dashboardStats.activeTravelCount }} travel
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -33,12 +58,29 @@
                                 <span class="small text-muted fw-semibold">Total Saved</span>
                                 <i class="fa-solid fa-wallet text-success small"></i>
                             </div>
-                            <div class="fw-bold fs-5 font-monospace text-success">
-                                ₱48,500.00
-                            </div>
-                            <div class="small text-muted mt-1">
-                                54% of ₱90,000.00
-                            </div>
+                            <template v-if="isTableLoading">
+                                <div class="placeholder-glow my-1">
+                                    <span class="placeholder col-7 bg-secondary rounded py-2"></span>
+                                </div>
+                                <div class="placeholder-glow mt-2">
+                                    <span class="placeholder col-9 bg-secondary rounded"></span>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="fw-bold fs-5 font-monospace text-success">
+                                    {{ formatPeso(dashboardStats.activeSavedTotal) }}
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    {{ dashboardStats.savedPercent }}% of {{ formatPeso(dashboardStats.activeTargetTotal) }}
+                                </div>
+                                <div class="progress mt-2" style="height: 4px;">
+                                    <div
+                                        class="progress-bar bg-success"
+                                        role="progressbar"
+                                        :style="{ width: dashboardStats.savedPercent + '%' }"
+                                    ></div>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -48,34 +90,68 @@
                                 <span class="small text-muted fw-semibold">Remaining Needed</span>
                                 <i class="fa-solid fa-bullseye text-warning small"></i>
                             </div>
-                            <div class="fw-bold fs-5 font-monospace">
-                                ₱41,500.00
-                            </div>
-                            <div class="small text-muted mt-1">
-                                Across active wishlists
-                            </div>
+                            <template v-if="isTableLoading">
+                                <div class="placeholder-glow my-1">
+                                    <span class="placeholder col-7 bg-secondary rounded py-2"></span>
+                                </div>
+                                <div class="placeholder-glow mt-2">
+                                    <span class="placeholder col-8 bg-secondary rounded"></span>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="fw-bold fs-5 font-monospace">
+                                    {{ formatPeso(dashboardStats.remainingNeeded) }}
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    <template v-if="dashboardStats.activeCount === 0">
+                                        No active wishlists
+                                    </template>
+                                    <template v-else-if="dashboardStats.remainingNeeded === 0">
+                                        All active goals funded!
+                                    </template>
+                                    <template v-else>
+                                        Across {{ dashboardStats.activeCount }} active {{ dashboardStats.activeCount === 1 ? 'goal' : 'goals' }}
+                                    </template>
+                                </div>
+                            </template>
                         </div>
                     </div>
 
                     <div class="col-6 col-lg-3">
-                        <div class="border border-secondary-subtle rounded-3 p-3 bg-light-subtle h-100">
+                        <div
+                            class="border rounded-3 p-3 bg-light-subtle h-100 wishlist-stat-card"
+                            :class="statusFilter === 'done' ? 'border-info shadow-sm' : 'border-secondary-subtle'"
+                            role="button"
+                            title="Click to filter completed goals"
+                            @click="toggleStatusCardFilter('done')"
+                        >
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <span class="small text-muted fw-semibold">Completed</span>
                                 <i class="fa-solid fa-circle-check text-info small"></i>
                             </div>
-                            <div class="fw-bold fs-5">
-                                3
-                            </div>
-                            <div class="small text-muted mt-1">
-                                Spent ₱27,200.00
-                            </div>
+                            <template v-if="isTableLoading">
+                                <div class="placeholder-glow my-1">
+                                    <span class="placeholder col-4 bg-secondary rounded py-2"></span>
+                                </div>
+                                <div class="placeholder-glow mt-2">
+                                    <span class="placeholder col-8 bg-secondary rounded"></span>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="fw-bold fs-5">
+                                    {{ dashboardStats.completedCount }}
+                                </div>
+                                <div class="small text-muted mt-1">
+                                    Spent {{ formatPeso(dashboardStats.completedSpentTotal) }}
+                                </div>
+                            </template>
                         </div>
                     </div>
                 </div>
 
                 <!-- Action & Search Toolbar -->
                 <div class="row g-3 mb-4 align-items-center">
-                    <div class="col-md-7 d-flex flex-wrap gap-2">
+                    <div class="col-lg-7 d-flex flex-wrap gap-2 align-items-center">
                         <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add()">
                             <i class="fa-solid fa-plus me-2"></i>Add Wishlist
                         </button>
@@ -97,9 +173,31 @@
                         </button>
                     </div>
 
-                    <div class="col-md-5 d-flex gap-2 align-items-center">
+                    <div class="col-lg-5 d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
+                        <select
+                            v-model="statusFilter"
+                            class="form-select form-select-sm rounded-pill border-secondary-subtle shadow-sm w-auto"
+                            aria-label="Filter by status"
+                        >
+                            <option value="all">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="1">Saving</option>
+                            <option value="2">Ready</option>
+                            <option value="done">Done</option>
+                        </select>
+
+                        <select
+                            v-model="typeFilter"
+                            class="form-select form-select-sm rounded-pill border-secondary-subtle shadow-sm w-auto"
+                            aria-label="Filter by type"
+                        >
+                            <option value="all">All Types</option>
+                            <option value="1">Purchase</option>
+                            <option value="2">Travel</option>
+                        </select>
+
                         <!-- Search Input Group -->
-                        <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm">
+                        <div class="input-group input-group-sm rounded-pill overflow-hidden shadow-sm flex-grow-1">
                             <!-- Icon Prefix (Rounded Start) -->
                             <span class="input-group-text bg-light border-secondary-subtle border-end-0 text-muted rounded-start-pill ps-3">
                                 <i class="fa-solid fa-magnifying-glass small"></i>
@@ -110,8 +208,19 @@
                                 v-model="filter"
                                 placeholder="Type to Search..."
                                 size="sm"
-                                class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary rounded-end-pill pe-3"
+                                class="border-secondary-subtle border-start-0 shadow-none fw-medium text-secondary pe-3"
+                                :class="filter ? 'border-end-0' : 'rounded-end-pill'"
                             />
+
+                            <button
+                                v-if="filter"
+                                type="button"
+                                class="btn btn-light border border-secondary-subtle border-start-0 rounded-end-pill text-muted px-2"
+                                title="Clear search"
+                                @click="filter = ''"
+                            >
+                                <i class="fa-solid fa-xmark small"></i>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -125,7 +234,15 @@
                 <!-- Empty State -->
                 <div v-else-if="!groupedSections.length" class="text-center py-5 border border-secondary-subtle rounded-3 bg-light-subtle text-muted">
                     <i class="fa-regular fa-folder-open fs-4 mb-2 d-block"></i>
-                    No wishlists found.
+                    <div>No wishlists found.</div>
+                    <button
+                        v-if="wishlists.length && (filter || statusFilter !== 'all' || typeFilter !== 'all')"
+                        type="button"
+                        class="btn btn-sm btn-outline-secondary rounded-pill px-3 mt-3"
+                        @click="resetFilters"
+                    >
+                        Reset Filters
+                    </button>
                 </div>
 
                 <!-- Collapsible Grouped Tables -->
@@ -137,7 +254,7 @@
                     >
                         <!-- Group Header Row -->
                         <div
-                            class="px-3 py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 user-select-none"
+                            class="px-3 py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 user-select-none wishlist-group-header"
                             style="cursor: pointer;"
                             @click="toggleGroup(section.key)"
                         >
@@ -155,16 +272,35 @@
                                 </span>
                             </div>
 
-                            <div class="small font-monospace text-muted">
-                                Saved: <strong class="text-dark">{{ formatPeso(section.savedTotal) }}</strong>
-                                / Target: <strong class="text-dark">{{ formatPeso(section.targetTotal) }}</strong>
-                                ({{ section.percent }}%)
+                            <div class="d-flex align-items-center gap-3 small font-monospace text-muted">
+                                <span>
+                                    Saved: <strong class="text-dark">{{ formatPeso(section.savedTotal) }}</strong>
+                                    / Target: <strong class="text-dark">{{ formatPeso(section.targetTotal) }}</strong>
+                                    ({{ section.percent }}%)
+                                </span>
+                                <div class="progress d-none d-sm-flex" style="width: 72px; height: 6px;">
+                                    <div
+                                        class="progress-bar"
+                                        :class="section.percent >= 100 ? 'bg-success' : 'bg-primary'"
+                                        role="progressbar"
+                                        :style="{ width: section.percent + '%' }"
+                                    ></div>
+                                </div>
                             </div>
                         </div>
 
                         <!-- Collapsible Table Body -->
                         <div v-show="isGroupExpanded(section.key)" class="table-responsive border-top border-secondary-subtle">
-                            <table class="table table-hover table-sm align-middle mb-0">
+                            <table class="table table-hover table-sm align-middle mb-0 wishlist-table">
+                                <colgroup>
+                                    <col style="width: 22%;">
+                                    <col style="width: 16%;">
+                                    <col style="width: 9%;">
+                                    <col style="width: 16%;">
+                                    <col style="width: 11%;">
+                                    <col style="width: 9%;">
+                                    <col style="width: 17%;">
+                                </colgroup>
                                 <thead class="table-light text-uppercase small fw-bold">
                                     <tr>
                                         <th>Item / Destination</th>
@@ -189,12 +325,11 @@
                                                 >
                                                     <i :class="Number(item.type) === 2 ? 'fa-solid fa-plane fa-xs' : 'fa-solid fa-bag-shopping fa-xs'"></i>
                                                 </span>
-                                                <div>
-                                                    <div class="fw-semibold text-dark">{{ item.item }}</div>
+                                                <div class="min-w-0 flex-grow-1">
+                                                    <div class="fw-semibold text-dark text-truncate" :title="item.item">{{ item.item }}</div>
                                                     <div
                                                         v-if="item.notes"
                                                         class="small text-muted text-truncate"
-                                                        style="max-width: 240px;"
                                                         :title="item.notes"
                                                     >
                                                         {{ item.notes }}
@@ -205,7 +340,12 @@
 
                                         <!-- Category -->
                                         <td>
-                                            <span class="text-dark">
+                                            <span class="text-dark d-inline-flex align-items-center gap-1">
+                                                <i
+                                                    v-if="item.category_model?.icon"
+                                                    :class="item.category_model.icon"
+                                                    class="text-muted small"
+                                                ></i>
                                                 {{ item.category?.name || item.category_label || '—' }}
                                             </span>
                                         </td>
@@ -260,7 +400,10 @@
 
                                         <!-- Single Target Date or Travel Date Range -->
                                         <td>
-                                            <span>{{ item.formatted_date_range || '—' }}</span>
+                                            <div>{{ item.formatted_date_range || '—' }}</div>
+                                            <div v-if="Number(item.status) === 3 && item.completed_at" class="small text-muted">
+                                                Done {{ formatShortDate(item.completed_at) }}
+                                            </div>
                                         </td>
 
                                         <!-- Status Badge -->
@@ -281,6 +424,16 @@
                                         <td>
                                             <div class="d-flex align-items-center justify-content-end gap-1">
                                                 <BButton
+                                                    v-if="Number(item.status) !== 3"
+                                                    size="sm"
+                                                    variant="light"
+                                                    class="btn-icon rounded-circle bg-primary-subtle border-primary-subtle text-primary shadow-sm px-2 py-1"
+                                                    @click="quickAddSavings(item)"
+                                                    title="Add Savings"
+                                                >
+                                                    <i class="fa-solid fa-coins small"></i>
+                                                </BButton>
+                                                <BButton
                                                     size="sm"
                                                     variant="light"
                                                     class="btn-icon rounded-circle bg-warning-subtle border-warning-subtle text-warning-emphasis shadow-sm px-2 py-1"
@@ -289,22 +442,22 @@
                                                 >
                                                     <i class="fa-solid fa-pen-to-square small"></i>
                                                 </BButton>
-                                                <BButton
+                                                <button
                                                     v-if="Number(item.status) !== 3"
-                                                    size="sm"
-                                                    variant="light"
-                                                    class="btn-icon rounded-circle bg-success-subtle border-success-subtle text-success-emphasis shadow-sm px-2 py-1"
+                                                    type="button"
+                                                    class="btn btn-sm btn-success rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 shadow-sm"
                                                     @click="markAsCompleted(item)"
                                                     :title="Number(item.type) === 2 ? 'Mark Trip Completed' : 'Mark as Purchased'"
                                                 >
-                                                    <i class="fa-solid fa-check small"></i>
-                                                </BButton>
+                                                    <i class="fa-solid fa-check-double fa-xs"></i>
+                                                    <span class="small fw-semibold">Done</span>
+                                                </button>
                                                 <BButton
                                                     size="sm"
                                                     variant="danger"
                                                     class="btn-icon rounded-circle bg-danger-subtle border-danger-subtle text-danger-emphasis shadow-sm px-2 py-1"
-                                                    @click="remove(item.id)"
-                                                    title="Delete Wishlist"
+                                                    @click="remove(item)"
+                                                    :title="`Delete ${item.item}`"
                                                 >
                                                     <i class="fa-solid fa-trash small"></i>
                                                 </BButton>
@@ -564,6 +717,38 @@
                     </div>
                 </div>
 
+                <!-- Actual Cost & Completed Date (Shown only when Status = Done) -->
+                <div class="row g-3 mb-4" v-if="Number(form.status) === 3">
+                    <div class="col-6">
+                        <div class="form-floating custom-floating">
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                class="form-control border-0 border-bottom rounded-0 px-2 pt-4 pb-2 shadow-none focus-ring focus-ring-primary"
+                                id="actual_cost"
+                                placeholder="0.00"
+                                v-model="form.actual_cost"
+                                required
+                            >
+                            <label for="actual_cost" class="text-muted ps-2 pt-2">Actual Cost (₱)</label>
+                        </div>
+                    </div>
+
+                    <div class="col-6">
+                        <div class="form-floating custom-floating">
+                            <input
+                                type="date"
+                                class="form-control border-0 border-bottom rounded-0 px-2 pt-4 pb-2 shadow-none focus-ring focus-ring-primary"
+                                id="completed_at"
+                                placeholder="YYYY-MM-DD"
+                                v-model="form.completed_at"
+                            >
+                            <label for="completed_at" class="text-muted ps-2 pt-2">Completed Date</label>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Notes Input -->
                 <div class="mb-3">
                     <div class="form-floating custom-floating">
@@ -589,49 +774,137 @@
                 >
                     Cancel
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
-                    <i class="fa-solid fa-check me-1"></i>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold" :disabled="isSubmitting">
+                    <span v-if="isSubmitting" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <i v-else class="fa-solid fa-check me-1"></i>
                     {{ form.id ? 'Update' : 'Add to' }} Wishlist
                 </button>
             </div>
         </form>
     </div>
     <!-- Wishlist Offcanvas End -->
+
+    <!-- Complete Wishlist Modal -->
+    <div class="modal fade" id="completeWishlistModal" tabindex="-1" aria-labelledby="completeWishlistModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+                <div class="modal-header border-bottom bg-success-subtle bg-opacity-50 py-3 px-4">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0 text-success-emphasis" id="completeWishlistModalLabel">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>{{ Number(completeForm.type) === 2 ? 'Complete Trip Goal' : 'Mark as Purchased' }}</span>
+                    </h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form @submit.prevent="submitComplete">
+                    <div class="modal-body p-4">
+                        <div class="p-3 rounded-3 bg-light border border-secondary-subtle mb-4">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span
+                                    class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+                                    :class="Number(completeForm.type) === 2 ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary'"
+                                    style="width: 28px; height: 28px;"
+                                >
+                                    <i :class="Number(completeForm.type) === 2 ? 'fa-solid fa-plane fa-xs' : 'fa-solid fa-bag-shopping fa-xs'"></i>
+                                </span>
+                                <div class="fw-bold text-dark">{{ completeForm.item }}</div>
+                            </div>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>Estimated: <strong class="text-dark font-monospace">{{ formatPeso(completeForm.estimated_cost) }}</strong></span>
+                                <span>Saved: <strong class="text-success font-monospace">{{ formatPeso(completeForm.saved_amount) }}</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-sm-6">
+                                <label for="complete_actual_cost" class="form-label small fw-semibold text-muted">Actual Cost (₱)</label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    class="form-control font-monospace"
+                                    id="complete_actual_cost"
+                                    v-model="completeForm.actual_cost"
+                                    required
+                                >
+                            </div>
+
+                            <div class="col-12 col-sm-6">
+                                <label for="complete_date" class="form-label small fw-semibold text-muted">Completed Date</label>
+                                <input
+                                    type="date"
+                                    class="form-control"
+                                    id="complete_date"
+                                    v-model="completeForm.completed_at"
+                                    required
+                                >
+                            </div>
+                        </div>
+
+                        <div v-if="completeVariance !== null" class="mt-3 small">
+                            <span
+                                class="badge rounded-pill px-2 py-1"
+                                :class="completeVariance > 0
+                                    ? 'bg-danger-subtle text-danger-emphasis'
+                                    : (completeVariance < 0 ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis')"
+                            >
+                                <template v-if="completeVariance < 0">
+                                    {{ formatPeso(Math.abs(completeVariance)) }} under estimated budget
+                                </template>
+                                <template v-else-if="completeVariance > 0">
+                                    {{ formatPeso(completeVariance) }} over estimated budget
+                                </template>
+                                <template v-else>
+                                    Matched estimated budget
+                                </template>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top bg-light px-4 py-3">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-success rounded-pill px-4 fw-semibold" :disabled="isCompleting">
+                            <span v-if="isCompleting" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                            <i v-else class="fa-solid fa-check-double me-1"></i>
+                            {{ Number(completeForm.type) === 2 ? 'Complete Trip' : 'Confirm Purchase' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Complete Wishlist Modal End -->
 </template>
 
 <script>
-import DataTable from './Shared/DataTable.vue'
-import { ref } from 'vue';
-
 export default {
-    components: { DataTable },
     data() {
         return {
-            // loading vars
-            isLoading:true,
-            module: 'wishlist',
-            utilityUrl: '/api/wishlists',
-            selectedItem: null,
             isTableLoading: true,
             isEditing: false,
+            isSubmitting: false,
+            isCompleting: false,
+            isCreatingGroup: false,
             wishlists: [],
             wishlistCategories: [],
-            wishlistGroups: [], // e.g. [{ id: 1, name: 'Family Gifts' }]
+            wishlistGroups: [],
             groupExpandedState: {},
             showNewGroupInput: false,
             newGroupName: '',
-            tableTransition: {
-                name: 'flip-list'
+            filter: '',
+            statusFilter: 'all',
+            typeFilter: 'all',
+            completeForm: {
+                id: null,
+                type: 1,
+                item: '',
+                estimated_cost: 0,
+                saved_amount: 0,
+                actual_cost: '',
+                completed_at: '',
             },
-            fields: [
-                { key: 'name', label: 'Item / Destination', sortable: true },
-                { key: 'category_label', label: 'Category', sortable: true },
-                { key: 'priority', label: 'Priority', sortable: true },
-                { key: 'estimated_cost', label: 'Cost / Progress', sortable: true, tdClass: 'text-end' },
-                { key: 'formatted_date_range', label: 'Target / Trip Date', sortable: true },
-                { key: 'status', label: 'Status', sortable: true },
-                { key: 'actions', label: 'Actions' }
-            ],
             form: {
                 id: null,
                 type: 1,            // 1 = Purchase, 2 = Travel
@@ -646,14 +919,9 @@ export default {
                 status: 1,          // 1 = Saving, 2 = Ready, 3 = Done
                 completed_at: '',
                 notes: '',
-                log_to_expense: true,
-                wishlist_group_id: ''
+                wishlist_group_id: null,
             },
-            perPage: ref(10),
-            currentPage: ref(1),
-            rows: ref(0),
-            filter: ref(''),
-        }
+        };
     },
     watch: {
         'form.status'(newStatus) {
@@ -668,24 +936,104 @@ export default {
         }
     },
     computed: {
+        completeVariance() {
+            if (this.completeForm.actual_cost === '' || this.completeForm.actual_cost === null) {
+                return null;
+            }
+            const actual = Number(this.completeForm.actual_cost);
+            const est = Number(this.completeForm.estimated_cost || 0);
+            if (Number.isNaN(actual)) return null;
+            return actual - est;
+        },
+        dashboardStats() {
+            const items = Array.isArray(this.wishlists) ? this.wishlists : [];
+
+            let activeCount = 0;
+            let activePurchaseCount = 0;
+            let activeTravelCount = 0;
+            let readyCount = 0;
+            let activeSavedTotal = 0;
+            let activeTargetTotal = 0;
+            let remainingNeeded = 0;
+            let completedCount = 0;
+            let completedSpentTotal = 0;
+
+            for (const item of items) {
+                const status = Number(item.status || 1);
+                const type = Number(item.type || 1);
+                const est = Number(item.estimated_cost || 0);
+                const saved = Number(item.saved_amount || 0);
+
+                if (status === 3) {
+                    completedCount += 1;
+                    completedSpentTotal += Number(item.actual_cost ?? est);
+                    continue;
+                }
+
+                activeCount += 1;
+                if (type === 2) {
+                    activeTravelCount += 1;
+                } else {
+                    activePurchaseCount += 1;
+                }
+                if (status === 2) {
+                    readyCount += 1;
+                }
+
+                activeSavedTotal += saved;
+                activeTargetTotal += est;
+                remainingNeeded += Math.max(0, est - saved);
+            }
+
+            const savedPercent = activeTargetTotal > 0
+                ? Math.min(100, Math.round((activeSavedTotal / activeTargetTotal) * 100))
+                : (activeSavedTotal > 0 ? 100 : 0);
+
+            return {
+                activeCount,
+                activePurchaseCount,
+                activeTravelCount,
+                readyCount,
+                activeSavedTotal,
+                activeTargetTotal,
+                savedPercent,
+                remainingNeeded,
+                completedCount,
+                completedSpentTotal,
+            };
+        },
         groupedSections() {
             const items = Array.isArray(this.wishlists) ? this.wishlists : [];
             const query = (this.filter || '').trim().toLowerCase();
 
-            const filtered = !query
-                ? items
-                : items.filter((item) => {
-                    const name = String(item.item || '').toLowerCase();
-                    const notes = String(item.notes || '').toLowerCase();
-                    const groupName = String(item.group?.name || item.group_name || '').toLowerCase();
-                    const catName = String(item.category?.name || item.category_name || '').toLowerCase();
-                    return (
-                        name.includes(query) ||
-                        notes.includes(query) ||
-                        groupName.includes(query) ||
-                        catName.includes(query)
-                    );
-                });
+            const filtered = items.filter((item) => {
+                const status = Number(item.status || 1);
+                const type = Number(item.type || 1);
+
+                if (this.statusFilter === 'active' && status === 3) return false;
+                if (this.statusFilter === 'done' && status !== 3) return false;
+                if (['1', '2', '3'].includes(String(this.statusFilter)) && status !== Number(this.statusFilter)) {
+                    return false;
+                }
+
+                if (this.typeFilter !== 'all' && type !== Number(this.typeFilter)) {
+                    return false;
+                }
+
+                if (!query) return true;
+
+                const name = String(item.item || '').toLowerCase();
+                const notes = String(item.notes || '').toLowerCase();
+                const groupName = String(item.group?.name || item.group_name || '').toLowerCase();
+                const catName = String(item.category?.name || item.category_label || item.category_name || '').toLowerCase();
+
+                return (
+                    name.includes(query) ||
+                    notes.includes(query) ||
+                    groupName.includes(query) ||
+                    catName.includes(query)
+                );
+            });
 
             const groupBuckets = new Map();
 
@@ -769,82 +1117,243 @@ export default {
         },
         async fetchWishlistCategories(type = 1) {
             this.wishlistCategories = await this.fetchRecords({
-                url: `wishlist-categories/${type}`
+                url: `/wishlist-categories/${type}`
             });
         },
         async fetchWishlistGroups() {
             this.wishlistGroups = await this.fetchRecords({
-                url: 'wishlist-groups'
+                url: '/wishlist-groups'
             });
         },
-        resetSelection() {
-            this.selectedItem = {};
+        toggleStatusCardFilter(targetFilter) {
+            this.statusFilter = this.statusFilter === targetFilter ? 'all' : targetFilter;
         },
-        add(){
+        resetFilters() {
+            this.filter = '';
+            this.statusFilter = 'all';
+            this.typeFilter = 'all';
+        },
+        async add() {
             this.form = {
                 id: null,
                 type: 1,
-                category: null,
-                priority: null,
-                estimated_cost: null,
-                saved_amount: null,
-                target_date: null,
-                end_date: null,
+                item: '',
+                category: '',
+                priority: 1,
+                estimated_cost: '',
+                saved_amount: 0,
+                actual_cost: null,
+                target_date: '',
+                end_date: '',
                 status: 1,
-                notes: null,
-                wishlist_group_id: null
-
-            }
+                completed_at: '',
+                notes: '',
+                wishlist_group_id: null,
+            };
+            this.showNewGroupInput = false;
+            this.newGroupName = '';
             this.isEditing = false;
+            await this.fetchWishlistCategories(1);
             this.openModal('wishlistCanvas');
         },
-        edit(id){
+        edit(id) {
             this.fetchItem({
                 url: `/api/wishlists/${id}`,
                 errorMessage: 'Failed to retrieve wishlist item details.',
-                callback: (response) =>{
+                callback: async (response) => {
+                    const type = Number(response.type || 1);
+                    await this.fetchWishlistCategories(type);
+
                     this.form = {
                         ...response,
+                        type,
+                        category: response.category || '',
+                        priority: Number(response.priority || 1),
+                        status: Number(response.status || 1),
+                        saved_amount: response.saved_amount ?? 0,
                         target_date: response.target_date ? response.target_date.slice(0, 10) : '',
-                        end_date: response.end_date ? response.end_date.slice(0, 10) : ''
+                        end_date: response.end_date ? response.end_date.slice(0, 10) : '',
+                        completed_at: response.completed_at ? response.completed_at.slice(0, 10) : '',
+                        wishlist_group_id: response.wishlist_group_id ?? null,
                     };
+                    this.showNewGroupInput = false;
+                    this.newGroupName = '';
                     this.isEditing = true;
                     this.openModal('wishlistCanvas');
                 }
             });
         },
-        submitForm(e){
+        validateForm() {
+            if (!String(this.form.item || '').trim()) {
+                return 'Please enter an item or destination.';
+            }
+            if (!this.form.category) {
+                return 'Please select a category.';
+            }
+            if (!this.form.priority) {
+                return 'Please select a priority level.';
+            }
+            if (this.form.estimated_cost === '' || this.form.estimated_cost === null || Number(this.form.estimated_cost) < 0) {
+                return 'Please enter a valid estimated cost.';
+            }
+            if (Number(this.form.status) === 3 && (this.form.actual_cost === '' || this.form.actual_cost === null || Number(this.form.actual_cost) < 0)) {
+                return 'Please enter a valid actual cost when marked as Done.';
+            }
+            if (Number(this.form.type) === 2 && this.form.target_date && this.form.end_date && this.form.end_date < this.form.target_date) {
+                return 'Trip end date must be on or after the start date.';
+            }
+            return null;
+        },
+        submitForm(e) {
             e.preventDefault();
+            if (this.isSubmitting) return;
 
+            const validationError = this.validateForm();
+            if (validationError) {
+                this.$swal({
+                    icon: 'warning',
+                    title: 'Check Form Fields',
+                    text: validationError,
+                });
+                return;
+            }
+
+            const isTravel = Number(this.form.type) === 2;
+            const isDone = Number(this.form.status) === 3;
+            const payload = {
+                ...this.form,
+                type: Number(this.form.type),
+                category: Number(this.form.category),
+                priority: Number(this.form.priority),
+                status: Number(this.form.status),
+                saved_amount: this.form.saved_amount === '' || this.form.saved_amount === null ? 0 : this.form.saved_amount,
+                actual_cost: isDone ? this.form.actual_cost : null,
+                completed_at: isDone ? (this.form.completed_at || new Date().toISOString().slice(0, 10)) : null,
+                target_date: this.form.target_date || null,
+                end_date: isTravel ? (this.form.end_date || null) : null,
+                wishlist_group_id: this.form.wishlist_group_id || null,
+            };
+
+            this.isSubmitting = true;
             this.saveItem({
                 url: this.isEditing ? `/api/wishlists/${this.form.id}` : '/api/wishlists',
                 method: this.isEditing ? 'put' : 'post',
-                data: this.form,
+                data: payload,
                 successMessage: this.isEditing ? 'Wishlist updated successfully!' : 'Wishlist added successfully!',
                 errorMessage: this.isEditing ? 'Failed to update wishlist.' : 'Failed to add wishlist.',
                 callback: () => {
-                    e.target.reset();
+                    this.isEditing = false;
                     this.fetchWishlists();
                     this.closeModal('wishlistCanvas');
                 }
+            }).finally(() => {
+                this.isSubmitting = false;
             });
         },
-        remove(id){
+        async quickAddSavings(item) {
+            const remaining = Math.max(0, Number(item.estimated_cost || 0) - Number(item.saved_amount || 0));
+            const result = await this.$swal({
+                title: `Add Savings`,
+                html: `<div class="small text-muted mb-2">${item.item}</div>`
+                    + `<div class="small">Saved: <strong>${this.formatPeso(item.saved_amount || 0)}</strong> · Remaining: <strong>${this.formatPeso(remaining)}</strong></div>`,
+                input: 'number',
+                inputLabel: 'Amount to add (₱)',
+                inputAttributes: {
+                    min: '0.01',
+                    step: '0.01',
+                    placeholder: remaining > 0 ? String(remaining.toFixed(2)) : '0.00',
+                },
+                inputValue: remaining > 0 ? remaining.toFixed(2) : '',
+                showCancelButton: true,
+                confirmButtonText: 'Add Savings',
+                confirmButtonColor: '#0d6efd',
+                inputValidator: (value) => {
+                    if (!value || Number(value) <= 0) {
+                        return 'Please enter an amount greater than 0.';
+                    }
+                },
+            });
+
+            if (!result.isConfirmed) return;
+
+            try {
+                const response = await axios.patch(`/api/wishlists/${item.id}/savings`, {
+                    amount: Number(result.value),
+                });
+                const updated = response.data?.data;
+                if (updated) {
+                    const idx = this.wishlists.findIndex((w) => Number(w.id) === Number(updated.id));
+                    if (idx !== -1) {
+                        this.wishlists.splice(idx, 1, updated);
+                    } else {
+                        await this.fetchWishlists();
+                    }
+                } else {
+                    await this.fetchWishlists();
+                }
+
+                this.$swal({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Savings Added!',
+                    text: `Added ${this.formatPeso(Number(result.value))} to ${item.item}.`,
+                    showConfirmButton: false,
+                    timer: 4000,
+                    timerProgressBar: true,
+                    showCloseButton: true,
+                });
+            } catch (error) {
+                this.$swal({
+                    icon: 'error',
+                    title: 'Action Failed',
+                    text: error.response?.data?.message || 'Failed to update savings.',
+                });
+            }
+        },
+        escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        },
+        remove(item) {
+            const itemName = item?.item || 'this wishlist item';
+            const typeLabel = Number(item?.type) === 2 ? 'Travel' : 'Purchase';
+            const categoryLabel = item?.category?.name || item?.category_label || 'Uncategorized';
+            const isDone = Number(item?.status) === 3;
+            const amountText = isDone
+                ? `Spent ${this.formatPeso(item?.actual_cost ?? item?.estimated_cost ?? 0)}`
+                : `Est. ${this.formatPeso(item?.estimated_cost ?? 0)} · Saved ${this.formatPeso(item?.saved_amount ?? 0)}`;
+
+            const confirmHtml = `
+                <div class="p-3 rounded-3 bg-light border text-start mb-2">
+                    <div class="fw-bold text-dark mb-1">${this.escapeHtml(itemName)}</div>
+                    <div class="small text-muted">${this.escapeHtml(typeLabel)} · ${this.escapeHtml(categoryLabel)}</div>
+                    <div class="small text-secondary font-monospace mt-1">${this.escapeHtml(amountText)}</div>
+                </div>
+                <div class="small text-muted">This wishlist item will be permanently deleted.</div>
+            `;
+
             this.deleteItem({
-                url: `/api/wishlists/${id}`,
-                successMessage: 'Wishlist deleted successfully',
-                errorMessage: 'Failed to delete wishlist item',
+                url: `/api/wishlists/${item.id}`,
+                confirmTitle: 'Delete Wishlist Item?',
+                confirmHtml,
+                successMessage: `"${itemName}" deleted successfully.`,
+                errorMessage: `Failed to delete "${itemName}".`,
                 callback: () => {
                     this.fetchWishlists();
-                } 
+                }
             });
         },
         async onTypeChange(type) {
             this.form.wishlist_category_id = null;
-            this.form.category = null;
+            this.form.category = '';
 
             if (Number(type) !== 2) {
-                this.form.end_date = null;
+                this.form.end_date = '';
             }
 
             await this.fetchWishlistCategories(Number(type));
@@ -868,7 +1377,7 @@ export default {
                 },
                 2: {
                     label: 'Ready',
-                    class: 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
+                    class: 'bg-info-subtle text-info-emphasis border-info-subtle',
                     icon: 'fa-solid fa-circle-check',
                 },
                 3: {
@@ -890,38 +1399,97 @@ export default {
             if (est <= 0) return saved > 0 ? 100 : 0;
             return Math.min(100, Math.round((saved / est) * 100));
         },
-        formatGoalDate(item) {
-            if (!item.target_date) return '—';
-            if (Number(item.type) === 2 && item.end_date) {
-                // return `${this.formatShortDate(item.target_date)} – ${this.formatShortDate(item.end_date)}`;
-            }
-            // return this.formatShortDate(item.target_date);
-            return item.target_date;
+        formatShortDate(dateValue) {
+            if (!dateValue) return '';
+            const dateStr = String(dateValue).slice(0, 10);
+            const parsed = new Date(`${dateStr}T00:00:00`);
+            if (Number.isNaN(parsed.getTime())) return dateStr;
+            return parsed.toLocaleDateString('en-US', {
+                month: 'short',
+                day: '2-digit',
+                year: 'numeric',
+            });
         },
-        getRowClass(item, type) { // format display of rows
-            if (!item || type !== 'row') return;
-
-            if (Number(item.status) !== 1) {
-                return 'table-secondary opacity-75';
+        getRowClass(item) {
+            if (!item) return '';
+            if (Number(item.status) === 3) {
+                return 'table-light opacity-75';
             }
-        }, 
+            return '';
+        },
         markAsCompleted(item) {
-            this.form = {
-                ...item,
-                status: 3,
-                actual_cost: item.actual_cost ?? item.estimated_cost,
+            this.completeForm = {
+                id: item.id,
+                type: Number(item.type || 1),
+                item: item.item,
+                estimated_cost: Number(item.estimated_cost || 0),
+                saved_amount: Number(item.saved_amount || 0),
+                actual_cost: item.actual_cost ?? item.estimated_cost ?? 0,
                 completed_at: new Date().toISOString().slice(0, 10),
-                log_to_expense: true
             };
 
-            const canvas = bootstrap.Offcanvas.getOrCreateInstance(
-                document.getElementById('wishlistCanvas')
-            );
-            canvas.show();
+            const modalEl = document.getElementById('completeWishlistModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
 
             this.$nextTick(() => {
-                document.getElementById('actual_cost')?.focus();
+                document.getElementById('complete_actual_cost')?.focus();
             });
+        },
+        async submitComplete() {
+            if (this.isCompleting || !this.completeForm.id) return;
+
+            if (this.completeForm.actual_cost === '' || this.completeForm.actual_cost === null || Number(this.completeForm.actual_cost) < 0) {
+                this.$swal({
+                    icon: 'warning',
+                    title: 'Invalid Actual Cost',
+                    text: 'Please enter a valid actual cost.',
+                });
+                return;
+            }
+
+            this.isCompleting = true;
+            try {
+                const response = await axios.patch(`/api/wishlists/${this.completeForm.id}/complete`, {
+                    actual_cost: Number(this.completeForm.actual_cost),
+                    completed_at: this.completeForm.completed_at || null,
+                });
+
+                const updated = response.data?.data;
+                if (updated) {
+                    const idx = this.wishlists.findIndex((w) => Number(w.id) === Number(updated.id));
+                    if (idx !== -1) {
+                        this.wishlists.splice(idx, 1, updated);
+                    } else {
+                        await this.fetchWishlists();
+                    }
+                } else {
+                    await this.fetchWishlists();
+                }
+
+                const modalEl = document.getElementById('completeWishlistModal');
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+
+                this.$swal({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Completed!',
+                    text: `${this.completeForm.item} marked as done.`,
+                    showConfirmButton: false,
+                    timer: 4000,
+                    timerProgressBar: true,
+                    showCloseButton: true,
+                });
+            } catch (error) {
+                this.$swal({
+                    icon: 'error',
+                    title: 'Action Failed',
+                    text: error.response?.data?.message || 'Failed to mark wishlist item as completed.',
+                });
+            } finally {
+                this.isCompleting = false;
+            }
         },
         async createQuickGroup() {
             const name = this.newGroupName.trim();
@@ -947,6 +1515,11 @@ export default {
                 this.showNewGroupInput = false;
             } catch (error) {
                 console.error('Failed to create wishlist group:', error);
+                this.$swal({
+                    icon: 'error',
+                    title: 'Group Creation Failed',
+                    text: error.response?.data?.message || 'Unable to create wishlist group.',
+                });
             } finally {
                 this.isCreatingGroup = false;
             }
@@ -973,5 +1546,36 @@ export default {
         this.fetchWishlistCategories();
         this.fetchWishlistGroups();
     }
-}
+};
 </script>
+
+<style scoped>
+.wishlist-stat-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.wishlist-stat-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.06);
+}
+
+.wishlist-group-header:hover {
+    background-color: #f1f5f9 !important;
+}
+
+.wishlist-table {
+    min-width: 980px;
+    table-layout: fixed;
+}
+
+.wishlist-table th,
+.wishlist-table td {
+    padding: 0.65rem 0.85rem;
+}
+
+.wishlist-table thead th {
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    color: #495057;
+}
+</style>

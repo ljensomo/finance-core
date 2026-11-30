@@ -11,23 +11,38 @@ class StoreWishlistRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ((int) $this->input('type') !== 2) {
+            $this->merge(['end_date' => null]);
+        }
+
+        if ($this->input('saved_amount') === '' || $this->input('saved_amount') === null) {
+            $this->merge(['saved_amount' => 0]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'type'                 => ['required', 'integer', 'in:1,2'],
             'item'                 => ['required', 'string', 'max:255'],
             'wishlist_category_id' => ['nullable', 'integer', 'exists:wishlist_categories,id'],
-            'category'             => ['nullable', 'integer'],
+            'category'             => ['required', 'integer', 'exists:wishlist_categories,id'],
             'priority'             => ['required', 'integer', 'in:1,2,3'],
             'status'               => ['required', 'integer', 'in:1,2,3'],
             'estimated_cost'       => ['required', 'numeric', 'min:0'],
             'saved_amount'         => ['nullable', 'numeric', 'min:0'],
             'actual_cost'          => ['nullable', 'required_if:status,3', 'numeric', 'min:0'],
             'target_date'          => ['nullable', 'date'],
-            'end_date'             => ['nullable', 'date', 'after_or_equal:target_date'],
+            'end_date'             => array_values(array_filter([
+                'nullable',
+                'date',
+                $this->filled('target_date') ? 'after_or_equal:target_date' : null,
+            ])),
             'completed_at'         => ['nullable', 'date'],
             'notes'                => ['nullable', 'string', 'max:1000'],
-            'wishlist_group_id'    => ['nullable', 'integer']
+            'wishlist_group_id'    => ['nullable', 'integer', 'exists:wishlist_groups,id'],
         ];
     }
 
@@ -36,7 +51,10 @@ class StoreWishlistRequest extends FormRequest
         return [
             'type.required'               => 'Please choose Purchase or Travel.',
             'item.required'               => 'Please enter an item or destination.',
+            'category.required'           => 'Please select a category.',
+            'category.exists'             => 'Selected category does not exist.',
             'wishlist_category_id.exists' => 'Selected category does not exist.',
+            'wishlist_group_id.exists'    => 'Selected group does not exist.',
             'priority.required'           => 'Please select a priority level.',
             'status.required'             => 'Please select a status.',
             'estimated_cost.required'     => 'Please enter an estimated cost.',

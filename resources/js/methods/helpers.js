@@ -15,12 +15,13 @@ export const Helpers = {
             errorMessage = 'Failed to delete record. Please try again.',
             confirmTitle = 'Are you sure?',
             confirmText = 'You won\'t be able to revert this!',
+            confirmHtml = null,
             callback
         }) {
             // Confirmation dialog before proceeding with deletion
             const confirmation = await this.$swal({
                 title: confirmTitle,
-                text: confirmText,
+                ...(confirmHtml ? { html: confirmHtml } : { text: confirmText }),
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#dc3545',
@@ -74,7 +75,7 @@ export const Helpers = {
                 }).then((result) => {
                     if (result.isConfirmed) {
                         // Re-trigger the deletion request on retry
-                        this.deleteItem({ url, successMessage, errorMessage, confirmTitle, confirmText, callback });
+                        this.deleteItem({ url, successMessage, errorMessage, confirmTitle, confirmText, confirmHtml, callback });
                     }
                 });
             }

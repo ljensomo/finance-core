@@ -84,6 +84,7 @@ Route::middleware('auth:web')->group(function(){
     Route::get('/dashboard/overall-expenses', [DashboardControllerv2::class, 'getOverallExpenses'])->name('dashboard.overallExpenses');
     Route::get('/dashboard/current-month-income', [DashboardControllerv2::class, 'getCurrentMonthIncome'])->name('dashboard.currentMonthIncome');
     Route::get('/dashboard/overall-income', [DashboardControllerv2::class, 'getOverallIncome'])->name('dashboard.overallIncome');
+    Route::get('/dashboard/expense-trend', [DashboardControllerv2::class, 'getExpenseTrend'])->name('dashboard.expenseTrend');
 
     // Monthly Dashboard routes
     Route::get('/api/monthly-dashboard/data', [DashboardController::class, 'getMonthlyDashboardData'])->name('monthlyDashboard.data');
@@ -113,6 +114,10 @@ Route::middleware('auth:web')->group(function(){
 
     // Wishlist Categories Routes
     Route::get('/wishlist-categories/{type}', [WishlistCategoryController::class, 'list'])->whereNumber('type');
+
+    // Wishlist Quick Actions
+    Route::patch('/api/wishlists/{id}/savings', [WishlistController::class, 'addSavings'])->name('wishlists.addSavings');
+    Route::patch('/api/wishlists/{id}/complete', [WishlistController::class, 'complete'])->name('wishlists.complete');
 
     // Wishlist Groups Routes
     Route::get('/wishlist-groups', [WishlistGroupController::class, 'index']);
