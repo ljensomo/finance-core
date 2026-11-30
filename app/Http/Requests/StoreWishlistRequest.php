@@ -27,6 +27,7 @@ class StoreWishlistRequest extends FormRequest
             'end_date'             => ['nullable', 'date', 'after_or_equal:target_date'],
             'completed_at'         => ['nullable', 'date'],
             'notes'                => ['nullable', 'string', 'max:1000'],
+            'wishlist_group_id'    => ['nullable', 'integer']
         ];
     }
 

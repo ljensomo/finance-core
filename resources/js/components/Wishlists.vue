@@ -206,7 +206,7 @@
                                         <!-- Category -->
                                         <td>
                                             <span class="text-dark">
-                                                {{ item.category?.name || item.category_name || '—' }}
+                                                {{ item.category?.name || item.category_label || '—' }}
                                             </span>
                                         </td>
 
@@ -803,7 +803,11 @@ export default {
                 url: `/api/wishlists/${id}`,
                 errorMessage: 'Failed to retrieve wishlist item details.',
                 callback: (response) =>{
-                    this.form = response;
+                    this.form = {
+                        ...response,
+                        target_date: response.target_date ? response.target_date.slice(0, 10) : '',
+                        end_date: response.end_date ? response.end_date.slice(0, 10) : ''
+                    };
                     this.isEditing = true;
                     this.openModal('wishlistCanvas');
                 }

@@ -51,6 +51,7 @@ class Wishlist extends Model
         'status',
         'notes',
         'expense_id',
+        'wishlist_group_id',
     ];
 
     protected $appends = [

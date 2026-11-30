@@ -54,7 +54,7 @@ class WishlistController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(StoreWishlistRequest $request, string $id)
     {
         $wishlist = Wishlist::findOrFail($id);
         $wishlist->item = $request->input('item');
@@ -64,7 +64,9 @@ class WishlistController extends Controller
         $wishlist->priority = $request->input('priority');
         $wishlist->status = $request->input('status');
         $wishlist->estimated_cost = $request->input('estimated_cost');
+        $wishlist->saved_amount = $request->input('saved_amount');
         $wishlist->target_date = $request->input('target_date');
+        $wishlist->wishlist_group_id = $request->input('wishlist_group_id');
         $wishlist->save();
 
         return response()->json('Wishlist updated successfully.');
