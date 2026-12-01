@@ -185,8 +185,16 @@
 
                         <!-- Custom Cell Template for Budget Amount -->
                         <template #cell(amount)="{ item }">
-                            <div class="d-inline-block px-3 py-1 rounded-pill fw-semibold text-end font-monospace bg-primary bg-opacity-10 text-primary">
-                                {{ formatPeso(item.amount ?? 0) }}
+                            <div
+                                class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill fw-semibold text-end font-monospace"
+                                :class="Number(item.amount ?? 0) === 0
+                                    ? 'bg-secondary-subtle text-secondary border border-secondary-subtle'
+                                    : 'bg-primary bg-opacity-10 text-primary'"
+                            >
+                                <span>{{ formatPeso(item.amount ?? 0) }}</span>
+                                <span v-if="Number(item.amount ?? 0) === 0" class="badge bg-white text-secondary border rounded-pill ms-1" style="font-size: 0.65rem;">
+                                    Planning
+                                </span>
                             </div>
                         </template>
 
@@ -300,6 +308,16 @@
             
             <!-- Scrollable Body Container -->
             <div class="offcanvas-body p-4 flex-grow-1" style="overflow-y: auto; min-height: 0;">
+
+                <!-- Validation Summary Banner -->
+                <div
+                    v-if="formAlertError"
+                    class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 rounded-3 small mb-3"
+                    role="alert"
+                >
+                    <i class="fa-solid fa-circle-exclamation mt-1 flex-shrink-0"></i>
+                    <div>{{ formAlertError }}</div>
+                </div>
                 
                 <!-- Section 1: Basic Details -->
                 <div class="mb-4">
@@ -311,17 +329,25 @@
                             Title <span class="text-danger">*</span>
                         </label>
                         <div class="input-group">
-                            <span class="input-group-text bg-light text-muted border-end-0">
+                            <span
+                                class="input-group-text bg-light text-muted border-end-0"
+                                :class="{ 'border-danger text-danger': errors.item_name }"
+                            >
                                 <i class="fa-solid fa-font small"></i>
                             </span>
                             <input 
                                 type="text" 
                                 class="form-control border-start-0 shadow-none" 
+                                :class="{ 'is-invalid border-danger': errors.item_name }"
                                 id="item_title" 
                                 placeholder="e.g. Office Supplies, Marketing Campaign" 
                                 v-model="form.item_name" 
+                                @input="clearFieldError('item_name')"
                                 required
                             >
+                        </div>
+                        <div v-if="errors.item_name" class="text-danger small mt-1">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i>{{ errors.item_name }}
                         </div>
                     </div>
 
@@ -330,18 +356,25 @@
                         <label class="form-label small fw-semibold text-dark mb-1">
                             Category <span class="text-danger">*</span>
                         </label>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div
+                            class="d-flex flex-wrap gap-2 p-2 rounded-3"
+                            :class="errors.category_id ? 'border border-danger bg-danger-subtle bg-opacity-10' : ''"
+                        >
                             <button 
                                 type="button"
                                 v-for="cat in categories" 
                                 :key="cat.id || cat"
                                 class="btn btn-sm rounded-pill d-flex align-items-center gap-1.5 transition-all"
-                                :class="form.category_id === (cat.id || cat) ? 'btn-primary shadow-sm' : 'btn-outline-secondary border-opacity-50'"
-                                @click="form.category_id = (cat.id || cat)"
+                                :class="Number(form.category_id) === Number(cat.id || cat) ? 'btn-primary shadow-sm' : 'btn-outline-secondary border-opacity-50'"
+                                @click="selectCategory(cat.id || cat)"
                             >
                                 <i v-if="cat.icon" :class="cat.icon" class="small"></i>
                                 <span>{{ cat.name || cat }}</span>
                             </button>
+                            <span v-if="!categories.length" class="small text-muted">No categories available.</span>
+                        </div>
+                        <div v-if="errors.category_id" class="text-danger small mt-1">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i>{{ errors.category_id }}
                         </div>
                     </div>
                 </div>
@@ -354,20 +387,41 @@
 
                     <!-- Budget Amount Field with Currency Prefix -->
                     <div class="mb-3">
-                        <label for="item_budget_amount" class="form-label small fw-semibold text-dark mb-1">
-                            Budget Amount <span class="text-danger">*</span>
-                        </label>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="item_budget_amount" class="form-label small fw-semibold text-dark mb-0">
+                                Budget Amount <span class="text-danger">*</span>
+                            </label>
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold small"
+                                @click="setPlanningZeroAmount"
+                            >
+                                <i class="fa-regular fa-compass me-1"></i>Set ₱0 (Planning)
+                            </button>
+                        </div>
                         <div class="input-group">
-                            <span class="input-group-text bg-light fw-bold text-dark border-end-0">₱</span>
+                            <span
+                                class="input-group-text bg-light fw-bold text-dark border-end-0"
+                                :class="{ 'border-danger text-danger': errors.amount }"
+                            >₱</span>
                             <input 
                                 type="number" 
-                                step="0.01" 
+                                step="0.01"
+                                min="0"
                                 class="form-control border-start-0 font-monospace fs-6 shadow-none" 
+                                :class="{ 'is-invalid border-danger': errors.amount }"
                                 id="item_budget_amount" 
                                 placeholder="0.00" 
                                 v-model="form.amount" 
+                                @input="clearFieldError('amount')"
                                 required
                             >
+                        </div>
+                        <div v-if="errors.amount" class="text-danger small mt-1">
+                            <i class="fa-solid fa-circle-exclamation me-1"></i>{{ errors.amount }}
+                        </div>
+                        <div v-else class="form-text small text-muted">
+                            You can enter <code>0</code> for items that are still in planning.
                         </div>
                     </div>
 
@@ -447,9 +501,10 @@
                 >
                     Cancel
                 </button>
-                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2">
-                    <i class="fa-solid fa-check"></i>
-                    <span>{{ form.id ? 'Update Item' : 'Save Item' }}</span>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2" :disabled="isSubmitting">
+                    <span v-if="isSubmitting" class="spinner-border spinner-border-sm" role="status"></span>
+                    <i v-else class="fa-solid fa-check"></i>
+                    <span>{{ isSubmitting ? 'Saving...' : (form.id ? 'Update Item' : 'Save Item') }}</span>
                 </button>
             </div>
         </form>
@@ -492,6 +547,10 @@
                 categories: [],
                 categoryOptions: [],
                 isEdit: false,
+                isEditing: false,
+                isSubmitting: false,
+                errors: {},
+                formAlertError: '',
                 tags: [],
                 totalBudget: 0,
                 animatedTotalBudget: 0,
@@ -812,53 +871,165 @@
             },
             add(){
                 this.isEditing = false;
+                this.errors = {};
+                this.formAlertError = '';
                 this.form = {
                     budget_id: this.$route.query.id,
                     id: null,
-                    item_name: null,
+                    item_name: '',
                     category_id: null,
                     description: null,
-                    amount: null
-                }
+                    amount: ''
+                };
                 if (this.$refs.wysiwygEditor) {
-                    this.$refs.wysiwygEditor.innerHTML = null;
+                    this.$refs.wysiwygEditor.innerHTML = '';
                 }
                 this.openModal('budgetCanvas');
+                this.$nextTick(() => {
+                    document.getElementById('item_title')?.focus();
+                });
             },
             edit(id){
+                this.errors = {};
+                this.formAlertError = '';
                 this.fetchItem({
                     url: `/api/budget-items/${id}`,
                     errorMessage: 'Failed to retrieve item details.',
                     callback: (response) => {
-                        // set form data
-                        this.form = response;
+                        this.form = {
+                            ...response,
+                            category_id: response.category_id ? Number(response.category_id) : null,
+                            amount: response.amount !== null && response.amount !== undefined ? Number(response.amount) : 0,
+                        };
                         if (this.$refs.wysiwygEditor) {
-                           this.$refs.wysiwygEditor.innerHTML = this.form.description;
+                            this.$refs.wysiwygEditor.innerHTML = this.form.description || '';
                         }
-
 
                         this.isEditing = true;
                         this.openModal('budgetCanvas');
                     }
                 });
             },
-            submitForm(e){
+            clearFieldError(field) {
+                if (this.errors[field]) {
+                    const next = { ...this.errors };
+                    delete next[field];
+                    this.errors = next;
+                }
+                if (Object.keys(this.errors).length === 0) {
+                    this.formAlertError = '';
+                }
+            },
+            selectCategory(categoryId) {
+                this.form.category_id = Number(categoryId);
+                this.clearFieldError('category_id');
+            },
+            setPlanningZeroAmount() {
+                this.form.amount = 0;
+                this.clearFieldError('amount');
+            },
+            validateForm() {
+                const nextErrors = {};
+                const title = String(this.form.item_name ?? '').trim();
+
+                if (!title) {
+                    nextErrors.item_name = 'Please enter a title for this budget item.';
+                } else if (title.length > 255) {
+                    nextErrors.item_name = 'Title cannot exceed 255 characters.';
+                }
+
+                if (!this.form.category_id) {
+                    nextErrors.category_id = 'Please select a category.';
+                }
+
+                const rawAmount = this.form.amount;
+                const isBlankAmount = rawAmount === null || rawAmount === undefined || String(rawAmount).trim() === '';
+                const numericAmount = Number(rawAmount);
+
+                if (isBlankAmount || Number.isNaN(numericAmount)) {
+                    nextErrors.amount = 'Please enter a budget amount (enter 0 for planning).';
+                } else if (numericAmount < 0) {
+                    nextErrors.amount = 'Budget amount cannot be negative.';
+                }
+
+                this.errors = nextErrors;
+
+                if (Object.keys(nextErrors).length > 0) {
+                    this.formAlertError = 'Please fix the highlighted fields before saving.';
+                    this.$nextTick(() => {
+                        if (nextErrors.item_name) {
+                            document.getElementById('item_title')?.focus();
+                        } else if (nextErrors.amount) {
+                            document.getElementById('item_budget_amount')?.focus();
+                        }
+                    });
+                    return false;
+                }
+
+                this.formAlertError = '';
+                return true;
+            },
+            async submitForm(e){
                 e.preventDefault();
+                if (this.isSubmitting) return;
+                if (!this.validateForm()) return;
 
-                this.saveItem({
-                    url: this.isEditing ? `/api/budget-items/${this.form.id}` : '/api/budget-items',
-                    method: this.isEditing ? 'put' : 'post',
-                    data: this.form,
-                    successMessage: this.isEditing ? 'Item updated successfully!' : 'Item saved successfully!',
-                    errorMessage: this.isEditing ? 'Failed to update item.' : 'Failed to save item.',
-                    callback: () => {
-                        e.target.reset();
-                        this.loadBudgets();
-                        this.closeModal('budgetCanvas');
+                const payload = {
+                    ...this.form,
+                    budget_id: this.form.budget_id || this.$route.query.id,
+                    item_name: String(this.form.item_name).trim(),
+                    category_id: Number(this.form.category_id),
+                    amount: Number(this.form.amount),
+                };
 
-                        this.fetchBudgetItemComparison();
+                const url = this.isEditing ? `/api/budget-items/${this.form.id}` : '/api/budget-items';
+                const method = this.isEditing ? 'put' : 'post';
+
+                this.isSubmitting = true;
+                try {
+                    await axios[method](url, payload);
+
+                    this.$swal({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: this.isEditing ? 'Updated!' : 'Created!',
+                        text: this.isEditing ? 'Item updated successfully!' : 'Item saved successfully!',
+                        showConfirmButton: false,
+                        timer: 4000,
+                        timerProgressBar: true,
+                        showCloseButton: true,
+                    });
+
+                    this.isEditing = false;
+                    this.errors = {};
+                    this.formAlertError = '';
+                    this.loadBudgets();
+                    this.closeModal('budgetCanvas');
+                    this.fetchBudgetItemComparison();
+                } catch (error) {
+                    const serverErrors = error.response?.data?.errors;
+                    if (error.response?.status === 422 && serverErrors) {
+                        const mapped = {};
+                        for (const [key, messages] of Object.entries(serverErrors)) {
+                            if (Array.isArray(messages) && messages.length > 0) {
+                                mapped[key] = messages[0];
+                            }
+                        }
+                        this.errors = mapped;
+                        this.formAlertError = mapped.budget_id || error.response?.data?.message || 'Please fix the highlighted validation errors.';
+                    } else {
+                        const fallbackMsg = error.response?.data?.message || (this.isEditing ? 'Failed to update item.' : 'Failed to save item.');
+                        this.formAlertError = fallbackMsg;
+                        this.$swal({
+                            icon: 'error',
+                            title: 'Action Failed',
+                            text: fallbackMsg,
+                        });
                     }
-                })
+                } finally {
+                    this.isSubmitting = false;
+                }
             },
             remove(id){
                 this.deleteItem({

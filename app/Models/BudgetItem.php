@@ -16,6 +16,11 @@ class BudgetItem extends Model
         'tag',
     ];
 
+    public function budget()
+    {
+        return $this->belongsTo(Budget::class);
+    }
+
     public function transactions()
     {
         return $this->hasMany(Transaction::class, 'budget_item_id');
