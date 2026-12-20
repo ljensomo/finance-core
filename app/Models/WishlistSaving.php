@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSyncMetadata;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WishlistSaving extends Model
 {
+    use SoftDeletes, HasSyncMetadata;
+
     protected $fillable = [
         'wishlist_id',
         'user_id',
@@ -19,7 +23,8 @@ class WishlistSaving extends Model
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount'  => 'decimal:2',
+        'version' => 'integer',
     ];
 
     public function wishlist(): BelongsTo

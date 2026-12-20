@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSyncMetadata;
+use App\Support\SyncContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Schema;
 
 class WishlistGroup extends Model
 {
+    use SoftDeletes, HasSyncMetadata;
+
     protected $fillable = [
         'user_id',
         'name',
@@ -25,7 +30,22 @@ class WishlistGroup extends Model
         'type'        => 'integer',
         'target_date' => 'date',
         'is_active'   => 'boolean',
+        'version'     => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (WishlistGroup $group): void {
+            if (SyncContext::isApplyingSync() || $group->isForceDeleting()) {
+                return;
+            }
+
+            Wishlist::where('wishlist_group_id', $group->id)->each(function (Wishlist $wishlist): void {
+                $wishlist->wishlist_group_id = null;
+                $wishlist->save();
+            });
+        });
+    }
 
     public function scopeActive($query)
     {

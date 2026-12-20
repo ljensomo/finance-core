@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSyncMetadata;
+use App\Support\SyncContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Wishlist extends Model
 {
+    use SoftDeletes, HasSyncMetadata;
+
     public const TYPE_PURCHASE = 1;
     public const TYPE_TRAVEL   = 2;
 
@@ -41,6 +46,7 @@ class Wishlist extends Model
         'type',
         'item',
         'category_id',
+        'wishlist_category_id',
         'category',
         'priority',
         'estimated_cost',
@@ -66,17 +72,32 @@ class Wishlist extends Model
     ];
 
     protected $casts = [
-        'type'           => 'integer',
-        'category_id'    => 'integer',
-        'priority'       => 'integer',
-        'status'         => 'integer',
-        'estimated_cost' => 'decimal:2',
-        'saved_amount'   => 'decimal:2',
-        'actual_cost'    => 'decimal:2',
-        'target_date'    => 'date',
-        'end_date'       => 'date',
-        'completed_at'   => 'date',
+        'type'                 => 'integer',
+        'category_id'          => 'integer',
+        'wishlist_category_id' => 'integer',
+        'category'             => 'integer',
+        'priority'             => 'integer',
+        'status'               => 'integer',
+        'estimated_cost'       => 'decimal:2',
+        'saved_amount'         => 'decimal:2',
+        'actual_cost'          => 'decimal:2',
+        'target_date'          => 'date',
+        'end_date'             => 'date',
+        'completed_at'         => 'date',
+        'version'              => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Wishlist $wishlist): void {
+            if (SyncContext::isApplyingSync() || $wishlist->isForceDeleting()) {
+                return;
+            }
+
+            WishlistSaving::where('wishlist_id', $wishlist->id)
+                ->each(fn (WishlistSaving $saving) => $saving->delete());
+        });
+    }
 
     // Relationships
     public function categoryModel(): BelongsTo

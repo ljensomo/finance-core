@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class WishlistCategory extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'wishlist_categories';
 
     protected $fillable = [

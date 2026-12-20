@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSyncMetadata;
+use App\Support\SyncContext;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Budget extends Model
 {
+    use SoftDeletes, HasSyncMetadata;
+
     protected $appends = [
         'remaining',
         'formatted_start_date',
@@ -14,7 +19,9 @@ class Budget extends Model
 
     protected $casts = [
         'start_date' => 'date',
-        'end_date' => 'date',
+        'end_date'   => 'date',
+        'status'     => 'integer',
+        'version'    => 'integer',
     ];
 
     protected $fillable = [
@@ -23,6 +30,30 @@ class Budget extends Model
         'end_date',
         'user_id'
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Budget $budget): void {
+            if (SyncContext::isApplyingSync() || $budget->isForceDeleting()) {
+                return;
+            }
+
+            $budget->budgetItems()->each(fn (BudgetItem $item) => $item->delete());
+
+            Transaction::where('budget_id', $budget->id)->each(function (Transaction $tx): void {
+                $tx->budget_id = null;
+                $tx->budget_item_id = null;
+                $tx->save();
+            });
+
+            WishlistGroup::where('budget_id', $budget->id)->each(function (WishlistGroup $group): void {
+                $group->budget_id = null;
+                $group->category_id = null;
+                $group->budget_item_id = null;
+                $group->save();
+            });
+        });
+    }
 
     public function budgetItems(){
         return $this->hasMany(BudgetItem::class);
