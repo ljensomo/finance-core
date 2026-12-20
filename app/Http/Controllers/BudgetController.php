@@ -91,7 +91,10 @@ class BudgetController extends Controller
     }
     
     public function getActiveBudgets(){
-        $budgets = Budget::where('status', 1)->get();
+        $budgets = Budget::where('user_id', Auth::id())
+            ->where('status', 1)
+            ->orderBy('start_date', 'desc')
+            ->get();
 
         return response()->json($budgets);
     }

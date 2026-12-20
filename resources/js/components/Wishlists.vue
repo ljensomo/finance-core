@@ -144,6 +144,17 @@
                                 <div class="small text-muted mt-1">
                                     Spent {{ formatPeso(dashboardStats.completedSpentTotal) }}
                                 </div>
+                                <div v-if="dashboardStats.completedCount > 0" class="mt-1">
+                                    <span
+                                        class="badge rounded-pill px-2 py-1"
+                                        style="font-size: 0.7rem;"
+                                        :class="dashboardStats.completedVariance.badgeClass"
+                                        :title="`Actual ${formatPeso(dashboardStats.completedSpentTotal)} vs Estimated ${formatPeso(dashboardStats.completedEstimatedTotal)}`"
+                                    >
+                                        <i :class="dashboardStats.completedVariance.icon" class="me-1"></i>
+                                        {{ dashboardStats.completedVariance.dashboardLabel }}
+                                    </span>
+                                </div>
                             </template>
                         </div>
                     </div>
@@ -155,6 +166,9 @@
                         <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add()">
                             <i class="fa-solid fa-plus me-2"></i>Add Wishlist
                         </button>
+                        <router-link to="/wishlist-groups" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                            <i class="fa-solid fa-layer-group me-1"></i>Manage Groups
+                        </router-link>
                         <button
                             v-if="groupedSections.length"
                             type="button"
@@ -250,38 +264,85 @@
                     <div
                         v-for="section in groupedSections"
                         :key="section.key"
-                        class="border border-secondary-subtle rounded-3 overflow-hidden bg-white"
+                        class="border rounded-3 overflow-hidden bg-white"
+                        :class="section.isCompleted ? 'border-success-subtle shadow-sm' : 'border-secondary-subtle'"
                     >
                         <!-- Group Header Row -->
                         <div
-                            class="px-3 py-2 bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 user-select-none wishlist-group-header"
+                            class="px-3 py-2 d-flex flex-wrap justify-content-between align-items-center gap-2 user-select-none wishlist-group-header"
+                            :class="section.isCompleted ? 'bg-success-subtle wishlist-group-header-completed' : 'bg-light'"
                             style="cursor: pointer;"
                             @click="toggleGroup(section.key)"
                         >
-                            <div class="d-flex align-items-center gap-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
                                 <i
-                                    class="fa-solid fa-chevron-down text-muted small"
+                                    class="fa-solid fa-chevron-down small"
+                                    :class="section.isCompleted ? 'text-success' : 'text-muted'"
                                     :style="{
                                         transform: isGroupExpanded(section.key) ? 'rotate(0deg)' : 'rotate(-90deg)',
                                         transition: 'transform 0.15s ease',
                                     }"
                                 ></i>
-                                <span class="fw-bold text-dark">{{ section.title }}</span>
-                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
+                                <span class="fw-bold" :class="section.isCompleted ? 'text-success-emphasis' : 'text-dark'">{{ section.title }}</span>
+                                <span
+                                    class="badge rounded-pill"
+                                    :class="section.isCompleted
+                                        ? 'bg-success text-white'
+                                        : 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle'"
+                                >
                                     {{ section.items.length }}
                                 </span>
+                                <span
+                                    v-if="section.groupId && section.isActive === false"
+                                    class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"
+                                    style="font-size: 0.7rem;"
+                                >
+                                    Disabled
+                                </span>
+                                <span
+                                    v-if="section.isCompleted"
+                                    class="badge rounded-pill bg-success text-white d-inline-flex align-items-center gap-1"
+                                    style="font-size: 0.72rem;"
+                                >
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span>{{ section.allCompleted ? 'Completed' : '100% Funded' }}</span>
+                                </span>
+                                <button
+                                    v-if="section.groupId"
+                                    type="button"
+                                    class="btn btn-sm rounded-pill px-2 py-0 d-inline-flex align-items-center gap-1"
+                                    :class="section.budget
+                                        ? 'bg-primary-subtle text-primary border border-primary-subtle fw-semibold'
+                                        : 'btn-outline-secondary'"
+                                    style="font-size: 0.75rem;"
+                                    :title="section.budget ? `Synced to ${section.budget.budget_name} (click to edit)` : 'Tag this group to a Budget Source'"
+                                    @click.stop="openGroupBudgetModal(section)"
+                                >
+                                    <i class="fa-solid" :class="section.budget ? 'fa-wallet' : 'fa-link'"></i>
+                                    <span>{{ section.budget ? section.budget.budget_name : 'Tag Budget' }}</span>
+                                </button>
                             </div>
 
-                            <div class="d-flex align-items-center gap-3 small font-monospace text-muted">
+                            <div class="d-flex flex-wrap align-items-center gap-3 small font-monospace" :class="section.isCompleted ? 'text-success-emphasis' : 'text-muted'">
+                                <span
+                                    v-if="section.completedCount > 0"
+                                    class="badge rounded-pill px-2 py-1 font-sans-serif"
+                                    style="font-size: 0.72rem; font-family: var(--bs-body-font-family);"
+                                    :class="section.completedVariance.badgeClass"
+                                    :title="`Completed actual ${formatPeso(section.completedActualTotal)} vs estimated ${formatPeso(section.completedEstimatedTotal)}`"
+                                >
+                                    <i :class="section.completedVariance.icon" class="me-1"></i>
+                                    {{ section.completedVariance.groupLabel }}
+                                </span>
                                 <span>
-                                    Saved: <strong class="text-dark">{{ formatPeso(section.savedTotal) }}</strong>
-                                    / Target: <strong class="text-dark">{{ formatPeso(section.targetTotal) }}</strong>
+                                    Saved: <strong :class="section.isCompleted ? 'text-success-emphasis' : 'text-dark'">{{ formatPeso(section.savedTotal) }}</strong>
+                                    / Target: <strong :class="section.isCompleted ? 'text-success-emphasis' : 'text-dark'">{{ formatPeso(section.targetTotal) }}</strong>
                                     ({{ section.percent }}%)
                                 </span>
                                 <div class="progress d-none d-sm-flex" style="width: 72px; height: 6px;">
                                     <div
                                         class="progress-bar"
-                                        :class="section.percent >= 100 ? 'bg-success' : 'bg-primary'"
+                                        :class="section.isCompleted ? 'bg-success' : 'bg-primary'"
                                         role="progressbar"
                                         :style="{ width: section.percent + '%' }"
                                     ></div>
@@ -290,7 +351,11 @@
                         </div>
 
                         <!-- Collapsible Table Body -->
-                        <div v-show="isGroupExpanded(section.key)" class="table-responsive border-top border-secondary-subtle">
+                        <div
+                            v-show="isGroupExpanded(section.key)"
+                            class="table-responsive border-top"
+                            :class="section.isCompleted ? 'border-success-subtle' : 'border-secondary-subtle'"
+                        >
                             <table class="table table-hover table-sm align-middle mb-0 wishlist-table">
                                 <colgroup>
                                     <col style="width: 22%;">
@@ -375,6 +440,15 @@
                                                     </div>
                                                     <div class="small text-muted">
                                                         Est. {{ formatPeso(item.estimated_cost ?? 0) }}
+                                                    </div>
+                                                    <div class="mt-1">
+                                                        <span
+                                                            class="badge rounded-pill px-2 py-0"
+                                                            style="font-size: 0.68rem;"
+                                                            :class="getBudgetVarianceSummary(item.estimated_cost ?? 0, item.actual_cost ?? item.estimated_cost ?? 0).badgeClass"
+                                                        >
+                                                            {{ getBudgetVarianceSummary(item.estimated_cost ?? 0, item.actual_cost ?? item.estimated_cost ?? 0).itemLabel }}
+                                                        </span>
                                                     </div>
                                                 </template>
 
@@ -575,30 +649,42 @@
                             v-model="form.wishlist_group_id"
                         >
                             <option :value="null">No Group (Standalone Item)</option>
-                            <option v-for="group in wishlistGroups" :key="group.id" :value="group.id">
-                                {{ group.name }}
+                            <option v-for="group in selectableWishlistGroups" :key="group.id" :value="group.id">
+                                {{ group.name }}{{ group.is_active === false || Number(group.is_active ?? 1) === 0 ? ' (Disabled)' : '' }}
                             </option>
                         </select>
                         <label for="wishlist_group_id" class="text-muted ps-2 pt-2">Bundle Under Goal / Group</label>
                     </div>
 
                     <!-- Inline New Group Input -->
-                    <div v-else class="d-flex gap-2 align-items-center pt-1">
-                        <input 
-                            type="text" 
-                            class="form-control form-control-sm" 
-                            placeholder="e.g. Family Gifts" 
-                            v-model="newGroupName"
-                            @keydown.enter.prevent="createQuickGroup"
+                    <div v-else class="d-flex flex-column gap-2 pt-1">
+                        <div class="d-flex gap-2 align-items-center">
+                            <input 
+                                type="text" 
+                                class="form-control form-control-sm" 
+                                placeholder="e.g. Family Gifts" 
+                                v-model="newGroupName"
+                                @keydown.enter.prevent="createQuickGroup"
+                            >
+                            <button 
+                                type="button" 
+                                class="btn btn-sm btn-primary rounded-pill px-3 flex-shrink-0"
+                                @click="createQuickGroup"
+                                :disabled="!newGroupName.trim() || isCreatingGroup"
+                            >
+                                Save
+                            </button>
+                        </div>
+                        <select
+                            class="form-select form-select-sm text-muted"
+                            v-model="newGroupBudgetId"
+                            aria-label="Tag budget source (optional)"
                         >
-                        <button 
-                            type="button" 
-                            class="btn btn-sm btn-primary rounded-pill px-3 flex-shrink-0"
-                            @click="createQuickGroup"
-                            :disabled="!newGroupName.trim()"
-                        >
-                            Save
-                        </button>
+                            <option :value="null">No Budget Source (Optional)</option>
+                            <option v-for="b in availableBudgets" :key="b.id" :value="b.id">
+                                Tag to Budget: {{ b.budget_name }}
+                            </option>
+                        </select>
                     </div>
                 </div>
 
@@ -879,6 +965,44 @@
                                 </template>
                             </span>
                         </div>
+
+                        <div v-if="Number(completeForm.actual_cost) > 0" class="mt-3 p-3 rounded-3 bg-light-subtle border border-secondary-subtle">
+                            <div class="small fw-semibold text-muted mb-2 d-flex align-items-center gap-1">
+                                <i class="fa-solid fa-receipt text-danger small"></i>
+                                <span>Expense Transaction Details</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-sm-6">
+                                    <label for="complete_category_id" class="form-label extra-small text-muted mb-1">Expense Category</label>
+                                    <select
+                                        id="complete_category_id"
+                                        class="form-select form-select-sm"
+                                        v-model="completeForm.category_id"
+                                    >
+                                        <option :value="null">Uncategorized</option>
+                                        <option v-for="cat in budgetCategories" :key="cat.id" :value="cat.id">
+                                            {{ cat.name }}
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="complete_budget_id" class="form-label extra-small text-muted mb-1">Budget Source (Optional)</label>
+                                    <select
+                                        id="complete_budget_id"
+                                        class="form-select form-select-sm"
+                                        v-model="completeForm.budget_id"
+                                    >
+                                        <option :value="null">Unallocated</option>
+                                        <option v-for="b in availableBudgets" :key="b.id" :value="b.id">
+                                            {{ b.budget_name }}
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-text extra-small text-muted mt-2 mb-0">
+                                Automatically records a <strong>{{ formatPeso(completeForm.actual_cost) }}</strong> expense in Transactions.
+                            </div>
+                        </div>
                     </div>
 
                     <div class="modal-footer border-top bg-light px-4 py-3">
@@ -1036,6 +1160,118 @@
         </div>
     </div>
     <!-- Savings & History Modal End -->
+
+    <!-- Tag Group Budget Source Modal -->
+    <div class="modal fade" id="groupBudgetModal" tabindex="-1" aria-labelledby="groupBudgetModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+                <div class="modal-header border-bottom bg-primary-subtle bg-opacity-50 py-3 px-4">
+                    <h5 class="modal-title fw-bold d-flex align-items-center gap-2 mb-0 text-primary-emphasis" id="groupBudgetModalLabel">
+                        <i class="fa-solid fa-wallet"></i>
+                        <span>Tag Group to Budget Source</span>
+                    </h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <form @submit.prevent="submitGroupBudget">
+                    <div class="modal-body p-4" v-if="groupBudgetTarget">
+                        <div class="p-3 rounded-3 bg-light border border-secondary-subtle mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="fw-bold text-dark">{{ groupBudgetTarget.title }}</span>
+                                <span class="fw-bold font-monospace text-primary">{{ formatPeso(groupBudgetTarget.targetTotal) }}</span>
+                            </div>
+                            <div class="small text-muted">
+                                {{ groupBudgetTarget.items.length }} {{ groupBudgetTarget.items.length === 1 ? 'item' : 'items' }} · Automatically syncs to Budget Items
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="group_budget_select" class="form-label small fw-semibold text-muted mb-1">Budget Source</label>
+                            <select
+                                id="group_budget_select"
+                                class="form-select"
+                                v-model="groupBudgetForm.budget_id"
+                            >
+                                <option :value="null">None (Not tagged to a budget)</option>
+                                <option v-for="b in availableBudgets" :key="b.id" :value="b.id">
+                                    {{ b.budget_name }}
+                                </option>
+                            </select>
+                            <div v-if="!availableBudgets.length" class="form-text small text-warning-emphasis">
+                                No active budgets available. Create or activate a budget in Budgets first.
+                            </div>
+                        </div>
+
+                        <div class="mb-3" v-if="groupBudgetForm.budget_id">
+                            <label for="group_budget_category_select" class="form-label small fw-semibold text-muted mb-1">Budget Item Category</label>
+                            <select
+                                id="group_budget_category_select"
+                                class="form-select"
+                                v-model="groupBudgetForm.category_id"
+                                required
+                            >
+                                <option :value="null" disabled>Select category</option>
+                                <option v-for="cat in budgetCategories" :key="cat.id" :value="cat.id">
+                                    {{ cat.name }}
+                                </option>
+                            </select>
+                            <div class="form-text small">
+                                Used when adding <strong>{{ groupBudgetTarget.title }}</strong> under Budget Items.
+                            </div>
+                        </div>
+
+                        <!-- Auto-generated Description Preview -->
+                        <div v-if="groupBudgetForm.budget_id" class="p-3 rounded-3 border bg-light-subtle small">
+                            <div class="fw-semibold text-muted mb-1">
+                                <i class="fa-solid fa-list-ul me-1"></i>Budget Item Description Preview:
+                            </div>
+                            <ul v-if="groupBudgetTarget.items.length" class="mb-0 ps-3 text-dark">
+                                <li v-for="item in groupBudgetTarget.items" :key="item.id">
+                                    {{ item.item }} ({{ formatPeso(Number(item.status) === 3 ? (item.actual_cost ?? item.estimated_cost ?? 0) : (item.estimated_cost ?? 0)) }})
+                                </li>
+                            </ul>
+                            <div v-else class="text-muted fst-italic">No wishlist items in this group yet.</div>
+                        </div>
+
+                        <div v-if="groupBudgetTarget.budgetId" class="mt-3 text-end">
+                            <button
+                                type="button"
+                                class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold"
+                                @click="goToBudgetItems(groupBudgetTarget.budgetId)"
+                            >
+                                View in Budget Items <i class="fa-solid fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top bg-light px-4 py-3 d-flex justify-content-between">
+                        <button
+                            v-if="groupBudgetTarget?.budgetId"
+                            type="button"
+                            class="btn btn-outline-danger btn-sm rounded-pill px-3"
+                            :disabled="isSavingGroupBudget"
+                            @click="removeGroupBudgetTag"
+                        >
+                            <i class="fa-solid fa-link-slash me-1"></i>Untag
+                        </button>
+                        <div v-else></div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold" :disabled="isSavingGroupBudget">
+                                <span v-if="isSavingGroupBudget" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                                <i v-else class="fa-solid fa-check me-1"></i>
+                                Save &amp; Sync
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- Tag Group Budget Source Modal End -->
 </template>
 
 <script>
@@ -1049,12 +1285,21 @@ export default {
             isSavingDeposit: false,
             isLoadingSavingsHistory: false,
             isCreatingGroup: false,
+            isSavingGroupBudget: false,
             wishlists: [],
             wishlistCategories: [],
             wishlistGroups: [],
+            availableBudgets: [],
+            budgetCategories: [],
             groupExpandedState: {},
             showNewGroupInput: false,
             newGroupName: '',
+            newGroupBudgetId: null,
+            groupBudgetTarget: null,
+            groupBudgetForm: {
+                budget_id: null,
+                category_id: null,
+            },
             filter: '',
             statusFilter: 'all',
             typeFilter: 'all',
@@ -1071,6 +1316,8 @@ export default {
                 saved_amount: 0,
                 actual_cost: '',
                 completed_at: '',
+                category_id: null,
+                budget_id: null,
             },
             form: {
                 id: null,
@@ -1097,7 +1344,7 @@ export default {
                     this.form.actual_cost = this.form.estimated_cost;
                 }
                 if (!this.form.completed_at) {
-                    this.form.completed_at = new Date().toISOString().slice(0, 10);
+                    this.form.completed_at = this.getTodayLocalDate();
                 }
             }
         }
@@ -1131,6 +1378,7 @@ export default {
             let remainingNeeded = 0;
             let completedCount = 0;
             let completedSpentTotal = 0;
+            let completedEstimatedTotal = 0;
 
             for (const item of items) {
                 const status = Number(item.status || 1);
@@ -1141,6 +1389,7 @@ export default {
                 if (status === 3) {
                     completedCount += 1;
                     completedSpentTotal += Number(item.actual_cost ?? est);
+                    completedEstimatedTotal += est;
                     continue;
                 }
 
@@ -1174,7 +1423,19 @@ export default {
                 remainingNeeded,
                 completedCount,
                 completedSpentTotal,
+                completedEstimatedTotal,
+                completedVariance: this.getBudgetVarianceSummary(completedEstimatedTotal, completedSpentTotal),
             };
+        },
+        selectableWishlistGroups() {
+            const groups = Array.isArray(this.wishlistGroups) ? this.wishlistGroups : [];
+            const currentGroupId = this.form?.wishlist_group_id ? Number(this.form.wishlist_group_id) : null;
+
+            return groups.filter((group) => {
+                const isActive = group?.is_active !== false && Number(group?.is_active ?? 1) !== 0;
+                if (isActive) return true;
+                return this.isEditing && currentGroupId && Number(group.id) === currentGroupId;
+            });
         },
         groupedSections() {
             const items = Array.isArray(this.wishlists) ? this.wishlists : [];
@@ -1216,9 +1477,17 @@ export default {
                     key: String(group.id),
                     groupId: group.id,
                     title: group.name,
+                    isActive: group.is_active !== false && Number(group.is_active ?? 1) !== 0,
+                    budgetId: group.budget_id ?? null,
+                    categoryId: group.category_id ?? null,
+                    budgetItemId: group.budget_item_id ?? null,
+                    budget: group.budget || null,
                     items: [],
                     savedTotal: 0,
                     targetTotal: 0,
+                    completedCount: 0,
+                    completedEstimatedTotal: 0,
+                    completedActualTotal: 0,
                 });
             }
 
@@ -1229,6 +1498,9 @@ export default {
                 items: [],
                 savedTotal: 0,
                 targetTotal: 0,
+                completedCount: 0,
+                completedEstimatedTotal: 0,
+                completedActualTotal: 0,
             };
 
             for (const item of filtered) {
@@ -1242,6 +1514,11 @@ export default {
                     ungrouped.items.push(item);
                     ungrouped.savedTotal += saved;
                     ungrouped.targetTotal += target;
+                    if (isDone) {
+                        ungrouped.completedCount += 1;
+                        ungrouped.completedEstimatedTotal += est;
+                        ungrouped.completedActualTotal += actual;
+                    }
                     continue;
                 }
 
@@ -1251,9 +1528,17 @@ export default {
                         key,
                         groupId: item.wishlist_group_id,
                         title: item.group?.name || item.group_name || 'Group',
+                        isActive: item.group ? (item.group.is_active !== false && Number(item.group.is_active ?? 1) !== 0) : true,
+                        budgetId: item.group?.budget_id ?? null,
+                        categoryId: item.group?.category_id ?? null,
+                        budgetItemId: item.group?.budget_item_id ?? null,
+                        budget: item.group?.budget || null,
                         items: [],
                         savedTotal: 0,
                         targetTotal: 0,
+                        completedCount: 0,
+                        completedEstimatedTotal: 0,
+                        completedActualTotal: 0,
                     });
                 }
 
@@ -1261,22 +1546,34 @@ export default {
                 bucket.items.push(item);
                 bucket.savedTotal += saved;
                 bucket.targetTotal += target;
+                if (isDone) {
+                    bucket.completedCount += 1;
+                    bucket.completedEstimatedTotal += est;
+                    bucket.completedActualTotal += actual;
+                }
             }
+
+            const finalizeSection = (sec) => {
+                const allCompleted = sec.items.length > 0 && sec.items.every((item) => Number(item.status) === 3);
+                const percent = sec.targetTotal > 0
+                    ? Math.min(100, Math.round((sec.savedTotal / sec.targetTotal) * 100))
+                    : (allCompleted ? 100 : 0);
+
+                return {
+                    ...sec,
+                    percent,
+                    allCompleted,
+                    isCompleted: allCompleted || percent >= 100,
+                    completedVariance: this.getBudgetVarianceSummary(sec.completedEstimatedTotal, sec.completedActualTotal),
+                };
+            };
 
             const sections = Array.from(groupBuckets.values())
                 .filter((sec) => sec.items.length > 0)
-                .map((sec) => ({
-                    ...sec,
-                    percent: sec.targetTotal > 0
-                        ? Math.min(100, Math.round((sec.savedTotal / sec.targetTotal) * 100))
-                        : 0,
-                }));
+                .map(finalizeSection);
 
             if (ungrouped.items.length > 0) {
-                const percent = ungrouped.targetTotal > 0
-                    ? Math.min(100, Math.round((ungrouped.savedTotal / ungrouped.targetTotal) * 100))
-                    : 0;
-                sections.push({ ...ungrouped, percent });
+                sections.push(finalizeSection(ungrouped));
             }
 
             return sections;
@@ -1296,8 +1593,22 @@ export default {
         },
         async fetchWishlistGroups() {
             this.wishlistGroups = await this.fetchRecords({
-                url: '/wishlist-groups'
+                url: '/api/wishlist-groups'
             });
+        },
+        async fetchAvailableBudgets() {
+            const budgets = await this.fetchRecords({
+                url: '/budgets/active'
+            });
+            this.availableBudgets = Array.isArray(budgets) ? budgets : [];
+        },
+        async fetchBudgetCategories() {
+            const allCats = await this.fetchRecords({
+                url: '/api/categories'
+            });
+            const list = Array.isArray(allCats) ? allCats : [];
+            const expenses = list.filter((c) => Number(c.type) === 2);
+            this.budgetCategories = expenses.length ? expenses : list;
         },
         toggleStatusCardFilter(targetFilter) {
             this.statusFilter = this.statusFilter === targetFilter ? 'all' : targetFilter;
@@ -1326,6 +1637,7 @@ export default {
             };
             this.showNewGroupInput = false;
             this.newGroupName = '';
+            this.newGroupBudgetId = null;
             this.isEditing = false;
             await this.fetchWishlistCategories(1);
             this.openModal('wishlistCanvas');
@@ -1401,7 +1713,7 @@ export default {
                 priority: Number(this.form.priority),
                 status: Number(this.form.status),
                 actual_cost: isDone ? this.form.actual_cost : null,
-                completed_at: isDone ? (this.form.completed_at || new Date().toISOString().slice(0, 10)) : null,
+                completed_at: isDone ? (this.form.completed_at || this.getTodayLocalDate()) : null,
                 target_date: this.form.target_date || null,
                 end_date: isTravel ? (this.form.end_date || null) : null,
                 wishlist_group_id: this.form.wishlist_group_id || null,
@@ -1651,11 +1963,56 @@ export default {
                 icon: 'fa-solid fa-piggy-bank',
             };
         },
+        getBudgetVarianceSummary(estimated, actual) {
+            const diff = Math.round((Number(actual || 0) - Number(estimated || 0)) * 100) / 100;
+            const formatted = this.formatPeso(Math.abs(diff));
+
+            if (diff > 0) {
+                return {
+                    status: 'over',
+                    amount: diff,
+                    dashboardLabel: `Over budget by ${formatted}`,
+                    groupLabel: `Over by ${formatted}`,
+                    itemLabel: `Over ${formatted}`,
+                    badgeClass: 'bg-danger-subtle text-danger-emphasis border border-danger-subtle',
+                    icon: 'fa-solid fa-arrow-trend-up',
+                };
+            }
+
+            if (diff < 0) {
+                return {
+                    status: 'saved',
+                    amount: Math.abs(diff),
+                    dashboardLabel: `Saved ${formatted} vs est.`,
+                    groupLabel: `Saved ${formatted}`,
+                    itemLabel: `Saved ${formatted}`,
+                    badgeClass: 'bg-success-subtle text-success-emphasis border border-success-subtle',
+                    icon: 'fa-solid fa-piggy-bank',
+                };
+            }
+
+            return {
+                status: 'exact',
+                amount: 0,
+                dashboardLabel: 'On budget',
+                groupLabel: 'On budget',
+                itemLabel: 'On budget',
+                badgeClass: 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle',
+                icon: 'fa-solid fa-equals',
+            };
+        },
         getProgressPercent(item) {
             const est = Number(item.estimated_cost || 0);
             const saved = Number(item.saved_amount || 0);
             if (est <= 0) return saved > 0 ? 100 : 0;
             return Math.min(100, Math.round((saved / est) * 100));
+        },
+        getTodayLocalDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
         },
         formatShortDate(dateValue) {
             if (!dateValue) return '';
@@ -1676,6 +2033,16 @@ export default {
             return '';
         },
         markAsCompleted(item) {
+            const matchingGroup = (this.wishlistGroups || []).find(
+                (g) => Number(g.id) === Number(item.wishlist_group_id)
+            );
+            const groupBudgetId = item.group?.budget_id ?? matchingGroup?.budget_id ?? null;
+            const activeBudgetIds = new Set((this.availableBudgets || []).map((b) => Number(b.id)));
+            const preselectedBudgetId = groupBudgetId && activeBudgetIds.has(Number(groupBudgetId))
+                ? Number(groupBudgetId)
+                : null;
+            const groupCategoryId = item.group?.category_id ?? matchingGroup?.category_id ?? null;
+
             this.completeForm = {
                 id: item.id,
                 type: Number(item.type || 1),
@@ -1683,7 +2050,9 @@ export default {
                 estimated_cost: Number(item.estimated_cost || 0),
                 saved_amount: Number(item.saved_amount || 0),
                 actual_cost: item.actual_cost ?? item.estimated_cost ?? 0,
-                completed_at: new Date().toISOString().slice(0, 10),
+                completed_at: this.getTodayLocalDate(),
+                category_id: groupCategoryId || this.budgetCategories[0]?.id || null,
+                budget_id: preselectedBudgetId,
             };
 
             const modalEl = document.getElementById('completeWishlistModal');
@@ -1708,9 +2077,12 @@ export default {
 
             this.isCompleting = true;
             try {
+                const actualCost = Number(this.completeForm.actual_cost);
                 const response = await axios.patch(`/api/wishlists/${this.completeForm.id}/complete`, {
-                    actual_cost: Number(this.completeForm.actual_cost),
+                    actual_cost: actualCost,
                     completed_at: this.completeForm.completed_at || null,
+                    category_id: this.completeForm.category_id || null,
+                    budget_id: this.completeForm.budget_id || null,
                 });
 
                 const updated = response.data?.data;
@@ -1733,7 +2105,9 @@ export default {
                     position: 'top-end',
                     icon: 'success',
                     title: 'Completed!',
-                    text: `${this.completeForm.item} marked as done.`,
+                    text: actualCost > 0
+                        ? `${this.completeForm.item} marked as done and recorded as an expense.`
+                        : `${this.completeForm.item} marked as done.`,
                     showConfirmButton: false,
                     timer: 4000,
                     timerProgressBar: true,
@@ -1755,9 +2129,10 @@ export default {
 
             this.isCreatingGroup = true;
             try {
-                const response = await axios.post('/wishlist-groups', {
+                const response = await axios.post('/api/wishlist-groups', {
                     name,
                     type: this.form.type || null,
+                    budget_id: this.newGroupBudgetId || null,
                 });
 
                 const created = response.data.data || response.data;
@@ -1770,6 +2145,7 @@ export default {
 
                 this.form.wishlist_group_id = created.id;
                 this.newGroupName = '';
+                this.newGroupBudgetId = null;
                 this.showNewGroupInput = false;
             } catch (error) {
                 console.error('Failed to create wishlist group:', error);
@@ -1781,6 +2157,88 @@ export default {
             } finally {
                 this.isCreatingGroup = false;
             }
+        },
+        openGroupBudgetModal(section) {
+            if (!section?.groupId) return;
+            this.groupBudgetTarget = section;
+            const defaultCatId = section.categoryId || this.budgetCategories[0]?.id || null;
+            this.groupBudgetForm = {
+                budget_id: section.budgetId || null,
+                category_id: defaultCatId,
+            };
+
+            const modalEl = document.getElementById('groupBudgetModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        },
+        async submitGroupBudget() {
+            if (this.isSavingGroupBudget || !this.groupBudgetTarget?.groupId) return;
+
+            if (this.groupBudgetForm.budget_id && !this.groupBudgetForm.category_id) {
+                this.$swal({
+                    icon: 'warning',
+                    title: 'Select Category',
+                    text: 'Please choose a budget item category before saving.',
+                });
+                return;
+            }
+
+            await this.saveGroupBudgetTag({
+                budget_id: this.groupBudgetForm.budget_id || null,
+                category_id: this.groupBudgetForm.budget_id ? this.groupBudgetForm.category_id : null,
+            });
+        },
+        async removeGroupBudgetTag() {
+            if (this.isSavingGroupBudget || !this.groupBudgetTarget?.groupId) return;
+            await this.saveGroupBudgetTag({ budget_id: null, category_id: null });
+        },
+        async saveGroupBudgetTag(payload) {
+            this.isSavingGroupBudget = true;
+            try {
+                const response = await axios.patch(
+                    `/api/wishlist-groups/${this.groupBudgetTarget.groupId}/budget`,
+                    payload
+                );
+                const updatedGroup = response.data?.data;
+
+                if (updatedGroup) {
+                    const idx = this.wishlistGroups.findIndex((g) => Number(g.id) === Number(updatedGroup.id));
+                    if (idx !== -1) {
+                        this.wishlistGroups.splice(idx, 1, updatedGroup);
+                    } else {
+                        await this.fetchWishlistGroups();
+                    }
+                } else {
+                    await this.fetchWishlistGroups();
+                }
+
+                const modalEl = document.getElementById('groupBudgetModal');
+                bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+
+                this.$swal({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Updated!',
+                    text: response.data?.message || 'Wishlist group budget tag updated.',
+                    showConfirmButton: false,
+                    timer: 4000,
+                    timerProgressBar: true,
+                    showCloseButton: true,
+                });
+            } catch (error) {
+                this.$swal({
+                    icon: 'error',
+                    title: 'Action Failed',
+                    text: error.response?.data?.message || 'Failed to update group budget tag.',
+                });
+            } finally {
+                this.isSavingGroupBudget = false;
+            }
+        },
+        goToBudgetItems(budgetId) {
+            const modalEl = document.getElementById('groupBudgetModal');
+            bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            this.$router.push({ path: '/budget-items', query: { id: budgetId } });
         },
         isGroupExpanded(key) {
             return this.groupExpandedState[key] !== false;
@@ -1803,6 +2261,8 @@ export default {
         this.fetchWishlists();
         this.fetchWishlistCategories();
         this.fetchWishlistGroups();
+        this.fetchAvailableBudgets();
+        this.fetchBudgetCategories();
     }
 };
 </script>
@@ -1819,6 +2279,10 @@ export default {
 
 .wishlist-group-header:hover {
     background-color: #f1f5f9 !important;
+}
+
+.wishlist-group-header-completed:hover {
+    background-color: #bfe2cf !important;
 }
 
 .wishlist-table {

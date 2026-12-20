@@ -22,6 +22,12 @@ class User extends Authenticatable
         'email',
         'password',
         'pin',
+        'profile_photo',
+    ];
+
+    protected $appends = [
+        'profile_photo_url',
+        'initials',
     ];
 
     /**
@@ -52,5 +58,35 @@ class User extends Authenticatable
     public function hasPin(): bool
     {
         return !empty($this->pin);
+    }
+
+    public function getProfilePhotoUrlAttribute(): ?string
+    {
+        $path = $this->profile_photo ?? null;
+        if (! $path) {
+            return null;
+        }
+
+        $cleanPath = ltrim(str_replace('\\', '/', $path), '/');
+        if (! file_exists(public_path($cleanPath))) {
+            return null;
+        }
+
+        $version = $this->updated_at ? $this->updated_at->timestamp : time();
+
+        return asset($cleanPath) . '?v=' . $version;
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name));
+        $initials = '';
+        foreach (array_slice($parts ?: [], 0, 2) as $part) {
+            if ($part !== '') {
+                $initials .= mb_strtoupper(mb_substr($part, 0, 1));
+            }
+        }
+
+        return $initials !== '' ? $initials : 'U';
     }
 }

@@ -157,8 +157,12 @@
                         @endphp
 
                         <div class="text-center mb-3">
-                            <div id="selectedAvatar" class="pin-avatar rounded-circle d-inline-flex align-items-center justify-content-center mb-3">
-                                {{ $getInitials($selectedUser->name) }}
+                            <div id="selectedAvatar" class="pin-avatar rounded-circle d-inline-flex align-items-center justify-content-center mb-3 overflow-hidden">
+                                @if($selectedUser->profile_photo_url)
+                                    <img src="{{ $selectedUser->profile_photo_url }}" alt="{{ $selectedUser->name }}" class="w-100 h-100" style="object-fit: cover;">
+                                @else
+                                    {{ $getInitials($selectedUser->name) }}
+                                @endif
                             </div>
                             <h4 class="fw-bold mb-1" id="selectedUserName">{{ $selectedUser->name }}</h4>
                             <p class="text-muted small mb-0">{{ __('Enter your 4–6 digit PIN to unlock') }}</p>
@@ -171,7 +175,8 @@
                                             class="btn btn-sm rounded-pill px-3 py-1 user-chip {{ $pinUser->id == $selectedUser->id ? 'active' : '' }}"
                                             data-user-id="{{ $pinUser->id }}"
                                             data-user-name="{{ $pinUser->name }}"
-                                            data-user-initials="{{ $getInitials($pinUser->name) }}">
+                                            data-user-initials="{{ $getInitials($pinUser->name) }}"
+                                            data-user-photo="{{ $pinUser->profile_photo_url ?? '' }}">
                                         <i class="fa-regular fa-user me-1"></i>{{ $pinUser->name }}
                                     </button>
                                 @endforeach
@@ -341,7 +346,17 @@ document.addEventListener('DOMContentLoaded', function () {
             chip.classList.add('active');
             userIdInput.value = chip.dataset.userId;
             selectedUserName.textContent = chip.dataset.userName;
-            selectedAvatar.textContent = chip.dataset.userInitials;
+            if (chip.dataset.userPhoto) {
+                selectedAvatar.innerHTML = '';
+                const img = document.createElement('img');
+                img.src = chip.dataset.userPhoto;
+                img.alt = chip.dataset.userName || 'Profile';
+                img.className = 'w-100 h-100';
+                img.style.objectFit = 'cover';
+                selectedAvatar.appendChild(img);
+            } else {
+                selectedAvatar.textContent = chip.dataset.userInitials;
+            }
             clearPin();
         });
     });

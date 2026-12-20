@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Wishlist;
+use App\Models\WishlistGroup;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Schema;
 
 class StoreWishlistRequest extends FormRequest
 {
@@ -42,7 +45,32 @@ class StoreWishlistRequest extends FormRequest
             ])),
             'completed_at'         => ['nullable', 'date'],
             'notes'                => ['nullable', 'string', 'max:1000'],
-            'wishlist_group_id'    => ['nullable', 'integer', 'exists:wishlist_groups,id'],
+            'wishlist_group_id'    => [
+                'nullable',
+                'integer',
+                'exists:wishlist_groups,id',
+                function ($attribute, $value, $fail) {
+                    if (! $value || ! Schema::hasColumn('wishlist_groups', 'is_active')) {
+                        return;
+                    }
+
+                    $group = WishlistGroup::find($value);
+                    if (! $group || $group->is_active) {
+                        return;
+                    }
+
+                    // Allow keeping an already-assigned disabled group when editing an existing item
+                    if ($this->isMethod('put') || $this->isMethod('patch')) {
+                        $wishlistId = $this->route('id');
+                        $existing = $wishlistId ? Wishlist::find($wishlistId) : null;
+                        if ($existing && (int) $existing->wishlist_group_id === (int) $value) {
+                            return;
+                        }
+                    }
+
+                    $fail('Selected wishlist group is disabled and not available.');
+                },
+            ],
         ];
     }
 

@@ -86,8 +86,13 @@ class PinLoginController extends Controller
             return collect();
         }
 
+        $columns = ['id', 'name', 'updated_at'];
+        if (Schema::hasColumn('users', 'profile_photo')) {
+            $columns[] = 'profile_photo';
+        }
+
         return User::whereNotNull('pin')
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get($columns);
     }
 }

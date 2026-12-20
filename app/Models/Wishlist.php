@@ -96,6 +96,11 @@ class Wishlist extends Model
             ->orderByDesc('id');
     }
 
+    public function expense(): BelongsTo
+    {
+        return $this->belongsTo(Transaction::class, 'expense_id');
+    }
+
     // Accessors
     public function getTypeLabelAttribute(): string
     {

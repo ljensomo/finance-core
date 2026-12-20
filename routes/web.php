@@ -53,6 +53,10 @@ Route::middleware('auth:web')->group(function(){
             'controller' => WishlistController::class,
             'list' => true, 'show' => true,'store' => true, 'update' => true, 'destroy' => true
         ],
+        'wishlist-groups' => [
+            'controller' => WishlistGroupController::class,
+            'list' => true, 'show' => true, 'store' => true, 'update' => true, 'destroy' => true
+        ],
         'import-logs' => [
             'controller' => ImportLogsController::class,
             'list' => true, 
@@ -127,12 +131,13 @@ Route::middleware('auth:web')->group(function(){
     Route::delete('/api/wishlists/{id}/savings/{savingId}', [WishlistController::class, 'deleteSaving'])->name('wishlists.deleteSaving');
     Route::patch('/api/wishlists/{id}/complete', [WishlistController::class, 'complete'])->name('wishlists.complete');
 
-    // Wishlist Groups Routes
-    Route::get('/wishlist-groups', [WishlistGroupController::class, 'index']);
-    Route::post('/wishlist-groups', [WishlistGroupController::class, 'store']);
+    // Wishlist Groups Quick Actions
+    Route::patch('/api/wishlist-groups/{id}/budget', [WishlistGroupController::class, 'updateBudget'])->name('wishlistGroups.updateBudget');
+    Route::patch('/api/wishlist-groups/{id}/toggle', [WishlistGroupController::class, 'toggleStatus'])->name('wishlistGroups.toggle');
 
-    // Security & PIN Settings Routes
+    // Profile, Security & PIN Settings Routes
     Route::get('/api/settings/pin-status', [SettingsController::class, 'pinStatus'])->name('settings.pinStatus');
+    Route::post('/api/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profileUpdate');
     Route::post('/api/settings/pin', [SettingsController::class, 'updatePin'])->name('settings.pinUpdate');
     Route::delete('/api/settings/pin', [SettingsController::class, 'removePin'])->name('settings.pinDelete');
 });

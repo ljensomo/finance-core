@@ -90,16 +90,60 @@
         .navbar-nav .nav-link:hover {
             opacity: 0.8;
         }
+
+        .topbar-avatar-img {
+            width: 34px;
+            height: 34px;
+            object-fit: cover;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+        }
+
+        .topbar-avatar-fallback {
+            width: 34px;
+            height: 34px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .topbar-dropdown-avatar {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+        }
+
+        .topbar-dropdown-fallback {
+            width: 42px;
+            height: 42px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #153f7b 0%, #3b6fb6 100%);
+            color: #ffffff;
+        }
+
+        .topbar-profile-toggle {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            transition: background-color 0.2s ease;
+        }
+
+        .topbar-profile-toggle:hover,
+        .topbar-profile-toggle.show {
+            background: rgba(255, 255, 255, 0.22);
+        }
     </style>
     @stack('styles')
 </head>
 
 <body>
     <div id="app">
-        <nav class="navbar navbar-expand-lg navbar-dark shadow-sm fixed-top" style="    background: linear-gradient(135deg, rgb(21 63 123) 0%, rgb(103 127 161) 100%) !important;">
+        <nav class="navbar navbar-expand-lg navbar-dark shadow-sm fixed-top" style="background: linear-gradient(135deg, rgb(21 63 123) 0%, rgb(103 127 161) 100%) !important;">
             <div class="container-fluid">
-                <a class="navbar-brand ms-lg-4 fw-bold text-white" href="{{ url('/') }}">
-                    {{ config('app.name', 'Finance Core') }}
+                <a class="navbar-brand ms-lg-4 fw-bold text-white d-inline-flex align-items-center gap-2" href="{{ url('/') }}">
+                    <img src="{{ asset('finance_core_logo.png') }}" alt="Finance Core" width="26" height="26" class="rounded-2 bg-white p-0.5 shadow-sm">
+                    <span>{{ config('app.name', 'Finance Core') }}</span>
                 </a>
 
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText"
@@ -109,7 +153,7 @@
 
                 <div class="collapse navbar-collapse" id="navbarText">
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0"></ul>
-                    <ul class="navbar-nav ms-auto">
+                    <ul class="navbar-nav ms-auto align-items-lg-center">
                         @guest
                             @if (Route::has('login'))
                                 <li class="nav-item">
@@ -122,20 +166,52 @@
                                 </li>
                             @endif
                         @else
+                            @php
+                                $authUser = Auth::user();
+                                $avatarUrl = $authUser->profile_photo_url;
+                                $initials = $authUser->initials;
+                            @endphp
                             <li class="nav-item dropdown">
-                                <a id="navbarDropdown" class="nav-link dropdown-toggle text-white" href="#" role="button"
-                                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    {{ Auth::user()->name }}
+                                <a id="navbarDropdown"
+                                   class="nav-link dropdown-toggle text-white d-inline-flex align-items-center gap-2 rounded-pill py-1 ps-1 pe-3 topbar-profile-toggle"
+                                   href="#" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                    <img id="topbarAvatarImg"
+                                         src="{{ $avatarUrl ?? '' }}"
+                                         alt="{{ $authUser->name }}"
+                                         class="rounded-circle topbar-avatar-img {{ $avatarUrl ? '' : 'd-none' }}">
+                                    <span id="topbarAvatarFallback"
+                                          class="rounded-circle d-inline-flex align-items-center justify-content-center topbar-avatar-fallback {{ $avatarUrl ? 'd-none' : '' }}">
+                                        {{ $initials }}
+                                    </span>
+                                    <span id="topbarUserName" class="fw-semibold small">{{ $authUser->name }}</span>
                                 </a>
 
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
-                                    <a class="dropdown-item" href="{{ url('settings') }}">
+                                <div class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 py-2 mt-2" style="min-width: 240px;" aria-labelledby="navbarDropdown">
+                                    <div class="px-3 py-2 d-flex align-items-center gap-2 border-bottom mb-1">
+                                        <img id="topbarDropdownAvatarImg"
+                                             src="{{ $avatarUrl ?? '' }}"
+                                             alt="{{ $authUser->name }}"
+                                             class="rounded-circle flex-shrink-0 topbar-dropdown-avatar {{ $avatarUrl ? '' : 'd-none' }}">
+                                        <span id="topbarDropdownAvatarFallback"
+                                              class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 topbar-dropdown-fallback {{ $avatarUrl ? 'd-none' : '' }}">
+                                            {{ $initials }}
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div id="topbarDropdownName" class="fw-bold text-dark small text-truncate">{{ $authUser->name }}</div>
+                                            <div id="topbarDropdownEmail" class="text-muted text-truncate" style="font-size: 0.75rem;">{{ $authUser->email }}</div>
+                                        </div>
+                                    </div>
+
+                                    <a class="dropdown-item py-2" href="{{ url('settings') }}">
+                                        <i class="fa-regular fa-user me-2 text-primary"></i>{{ __('Update Profile') }}
+                                    </a>
+                                    <a class="dropdown-item py-2" href="{{ url('settings') }}#pin-security">
                                         <i class="fa-solid fa-key me-2 text-muted"></i>{{ __('PIN & Security') }}
                                     </a>
-                                    <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item" href="{{ route('logout') }}"
+                                    <div class="dropdown-divider my-1"></div>
+                                    <a class="dropdown-item py-2 text-danger" href="{{ route('logout') }}"
                                         onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
-                                        <i class="fa-solid fa-right-from-bracket me-2 text-muted"></i>{{ __('Logout') }}
+                                        <i class="fa-solid fa-right-from-bracket me-2"></i>{{ __('Logout') }}
                                     </a>
 
                                     <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
@@ -209,20 +285,53 @@
                                 <span class="fw-medium">{{ 'Import Logs' }}</span>
                             </a>
                         </li>
+                        @php
+                            $isSettingsActive = request()->is('settings*') || request()->is('categories*') || request()->is('sub-categories*') || request()->is('wishlist-groups*');
+                        @endphp
                         <li class="nav-item">
-                            <a class="nav-link px-3 py-2 rounded-3 transition-all d-flex align-items-center justify-content-between {{ request()->is('settings*') ? 'active bg-primary text-white' : 'text-dark-emphasis' }}" 
-                            data-bs-toggle="collapse" href="#settingsSubmenu" role="button" aria-expanded="false">
+                            <a class="nav-link px-3 py-2 rounded-3 transition-all d-flex align-items-center justify-content-between {{ $isSettingsActive ? 'active bg-primary text-white' : 'text-dark-emphasis' }}" 
+                            data-bs-toggle="collapse" href="#settingsSubmenu" role="button" aria-expanded="{{ $isSettingsActive ? 'true' : 'false' }}">
                                 <span class="d-flex align-items-center">
-                                    <i class="fas fa-chart-line me-3" style="width: 20px; text-align: center;"></i>
+                                    <i class="fa-solid fa-gear me-3" style="width: 20px; text-align: center;"></i>
                                     <span class="fw-medium">{{ __('Settings') }}</span>
                                 </span>
-                                <i class="fas fa-chevron-right small transition-all"></i>
+                                <i class="fas fa-chevron-right small chevron-icon transition-all"></i>
                             </a>
-                            <ul class="collapse list-unstyled ps-4 mt-1" id="settingsSubmenu">
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('categories') }}"><i class="fa-solid fa-tags me-2 tiny-icon"></i> {{ __('Categories') }}</a></li>
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('sub-categories') }}"><i class="fa-solid fa-bars me-2 tiny-icon"></i> {{ __('Sub Categories') }}</a></li>
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="{{ url('settings') }}"><i class="fa-solid fa-key me-2 tiny-icon"></i> {{ __('PIN & Security') }}</a></li>
-                            </ul>
+                            <div class="collapse {{ $isSettingsActive ? 'show' : '' }} mt-1" id="settingsSubmenu">
+                                <ul class="list-unstyled submenu-list mb-2">
+                                    <li class="text-uppercase text-muted fw-bold px-2 pt-2 pb-1" style="font-size: 0.65rem; letter-spacing: 0.05em;">
+                                        {{ __('Categories') }}
+                                    </li>
+                                    <li>
+                                        <a class="nav-link sub-item py-1 {{ request()->is('categories*') ? 'text-primary fw-semibold opacity-100' : 'text-dark-emphasis' }}" href="{{ url('categories') }}">
+                                            <i class="fa-solid fa-tags me-2 tiny-icon"></i> {{ __('Categories') }}
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="nav-link sub-item py-1 {{ request()->is('sub-categories*') ? 'text-primary fw-semibold opacity-100' : 'text-dark-emphasis' }}" href="{{ url('sub-categories') }}">
+                                            <i class="fa-solid fa-bars me-2 tiny-icon"></i> {{ __('Sub Categories') }}
+                                        </a>
+                                    </li>
+
+                                    <li class="text-uppercase text-muted fw-bold px-2 pt-2 pb-1" style="font-size: 0.65rem; letter-spacing: 0.05em;">
+                                        {{ __('Wishlists') }}
+                                    </li>
+                                    <li>
+                                        <a class="nav-link sub-item py-1 {{ request()->is('wishlist-groups*') ? 'text-primary fw-semibold opacity-100' : 'text-dark-emphasis' }}" href="{{ url('wishlist-groups') }}">
+                                            <i class="fa-solid fa-layer-group me-2 tiny-icon"></i> {{ __('Wishlist Groups') }}
+                                        </a>
+                                    </li>
+
+                                    <li class="text-uppercase text-muted fw-bold px-2 pt-2 pb-1" style="font-size: 0.65rem; letter-spacing: 0.05em;">
+                                        {{ __('Account') }}
+                                    </li>
+                                    <li>
+                                        <a class="nav-link sub-item py-1 {{ request()->is('settings*') ? 'text-primary fw-semibold opacity-100' : 'text-dark-emphasis' }}" href="{{ url('settings') }}">
+                                            <i class="fa-solid fa-user-gear me-2 tiny-icon"></i> {{ __('Profile & Security') }}
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
                         </li>
                     </ul>
                 </nav>
@@ -237,6 +346,45 @@
             @endguest
         </div>
     </div>
+    @auth
+    <script>
+        window.addEventListener('user-profile-updated', function (event) {
+            const user = event.detail || {};
+            const nameEl = document.getElementById('topbarUserName');
+            const dropNameEl = document.getElementById('topbarDropdownName');
+            const dropEmailEl = document.getElementById('topbarDropdownEmail');
+            const topImg = document.getElementById('topbarAvatarImg');
+            const topFallback = document.getElementById('topbarAvatarFallback');
+            const dropImg = document.getElementById('topbarDropdownAvatarImg');
+            const dropFallback = document.getElementById('topbarDropdownAvatarFallback');
+
+            if (nameEl && user.name) nameEl.textContent = user.name;
+            if (dropNameEl && user.name) dropNameEl.textContent = user.name;
+            if (dropEmailEl && user.email) dropEmailEl.textContent = user.email;
+
+            [
+                [topImg, topFallback],
+                [dropImg, dropFallback],
+            ].forEach(function (pair) {
+                const img = pair[0];
+                const fallback = pair[1];
+                if (!img || !fallback) return;
+
+                if (user.profile_photo_url) {
+                    img.src = user.profile_photo_url;
+                    img.alt = user.name || 'Profile';
+                    img.classList.remove('d-none');
+                    fallback.classList.add('d-none');
+                } else {
+                    img.src = '';
+                    img.classList.add('d-none');
+                    fallback.textContent = user.initials || 'U';
+                    fallback.classList.remove('d-none');
+                }
+            });
+        });
+    </script>
+    @endauth
     @stack('scripts')
 </body>
 

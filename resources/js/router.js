@@ -4,6 +4,7 @@ import Transactions from './components/Transactions.vue';
 import Categories from './components/Categories.vue';
 import SubCategories from './components/SubCategories/SubCategories.vue';
 import Wishlists from './components/Wishlists.vue';
+import WishlistGroups from './components/WishlistGroups.vue';
 import Reports from './components/Reports.vue';
 import Settings from './components/Settings.vue';
 import MonthlyDashboard from './components/MonthlyDashboard.vue';
@@ -16,6 +17,7 @@ const routes = [
   { path: '/transactions', component: Transactions },
   { path: '/categories', component: Categories },
   { path: '/wishlists', component: Wishlists },
+  { path: '/wishlist-groups', component: WishlistGroups },
   { path: '/reports', component: Reports },
   { path: '/settings', component: Settings },
   { path: '/sub-categories', component: SubCategories },

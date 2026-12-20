@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBudgetItemRequest;
 use App\Models\BudgetItem;
 use App\Models\Budget;
+use App\Models\WishlistGroup;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class BudgetItemController extends Controller
 {
@@ -86,6 +88,14 @@ class BudgetItemController extends Controller
         $budgetItem = BudgetItem::whereHas('budget', function ($query) {
             $query->where('user_id', Auth::id());
         })->findOrFail($id);
+
+        if (Schema::hasColumn('wishlist_groups', 'budget_item_id')) {
+            WishlistGroup::where('budget_item_id', $budgetItem->id)->update([
+                'budget_id'      => null,
+                'category_id'    => null,
+                'budget_item_id' => null,
+            ]);
+        }
 
         $budgetItem->delete();
 
