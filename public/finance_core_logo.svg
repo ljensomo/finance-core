@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A5E0FD"/>
+      <stop offset="100%" stop-color="#ECF8FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  <!-- Smooth Analytics Area-Wave Silhouette -->
+  <path d="M 188 695 C 280 560, 345 530, 420 585 C 485 632, 535 650, 615 550 C 695 450, 755 390, 836 355 L 836 728 A 40 40 0 0 1 796 768 L 228 768 A 40 40 0 0 1 188 728 Z" fill="url(#areaGrad)"/>
+  <path d="M 208 672 C 288 556, 348 530, 420 585 C 485 632, 535 650, 615 550 C 695 450, 748 396, 816 364" fill="none" stroke="#1DA1F2" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- White Halo for Crisp Separation -->
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="376" y1="244" x2="376" y2="730" stroke-width="114"/>
+    <path d="M 376 244 H 518 A 128 128 0 0 1 518 500 H 376" stroke-width="114"/>
+    <line x1="296" y1="336" x2="708" y2="336" stroke-width="82"/>
+    <line x1="296" y1="408" x2="708" y2="408" stroke-width="82"/>
+  </g>
+  <!-- Minimal Geometric Philippine Peso (₱) -->
+  <g fill="none" stroke="#153F7B" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="376" y1="244" x2="376" y2="730" stroke-width="76"/>
+    <path d="M 376 244 H 518 A 128 128 0 0 1 518 500 H 376" stroke-width="76"/>
+    <line x1="296" y1="336" x2="708" y2="336" stroke-width="44"/>
+    <line x1="296" y1="408" x2="708" y2="408" stroke-width="44"/>
+  </g>
+</svg>
