@@ -232,18 +232,22 @@
                         Core
                     </div>
                     <ul class="nav nav-pills flex-column gap-1 mb-3">
+                        @php
+                            $isDashboardActive = request()->is('dashboard*') || request()->is('monthly-dashboard*') || request()->is('year-end-review*');
+                        @endphp
                         <li class="nav-item">
-                            <a class="nav-link px-3 py-2 rounded-3 transition-all d-flex align-items-center justify-content-between {{ request()->is('dashboard*') ? 'active bg-primary text-white' : 'text-dark-emphasis' }}" 
-                            data-bs-toggle="collapse" href="#dashboardSubmenu" role="button" aria-expanded="false">
+                            <a class="nav-link px-3 py-2 rounded-3 transition-all d-flex align-items-center justify-content-between {{ $isDashboardActive ? 'active bg-primary text-white' : 'text-dark-emphasis' }}" 
+                            data-bs-toggle="collapse" href="#dashboardSubmenu" role="button" aria-expanded="{{ $isDashboardActive ? 'true' : 'false' }}">
                                 <span class="d-flex align-items-center">
                                     <i class="fas fa-chart-line me-3" style="width: 20px; text-align: center;"></i>
                                     <span class="fw-medium">{{ __('Dashboard') }}</span>
                                 </span>
-                                <i class="fas fa-chevron-right small transition-all"></i>
+                                <i class="fas fa-chevron-right small chevron-icon transition-all"></i>
                             </a>
-                            <ul class="collapse list-unstyled ps-4 mt-1" id="dashboardSubmenu">
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="dashboard"><i class="far fa-circle me-2 tiny-icon"></i> {{ __('Overall View') }}</a></li>
-                                <li><a class="nav-link py-1 text-dark-emphasis" href="monthly-dashboard"><i class="far fa-circle me-2 tiny-icon"></i> {{ __('Monthly Analytics') }}</a></li>
+                            <ul class="collapse {{ $isDashboardActive ? 'show' : '' }} list-unstyled ps-4 mt-1" id="dashboardSubmenu">
+                                <li><a class="nav-link py-1 {{ request()->is('dashboard*') ? 'text-primary fw-semibold' : 'text-dark-emphasis' }}" href="{{ url('dashboard') }}"><i class="far fa-circle me-2 tiny-icon"></i> {{ __('Overall View') }}</a></li>
+                                <li><a class="nav-link py-1 {{ request()->is('monthly-dashboard*') ? 'text-primary fw-semibold' : 'text-dark-emphasis' }}" href="{{ url('monthly-dashboard') }}"><i class="far fa-circle me-2 tiny-icon"></i> {{ __('Monthly Analytics') }}</a></li>
+                                <li><a class="nav-link py-1 {{ request()->is('year-end-review*') ? 'text-primary fw-semibold' : 'text-dark-emphasis' }}" href="{{ url('year-end-review') }}"><i class="far fa-circle me-2 tiny-icon"></i> {{ __('Year-End Review') }}</a></li>
                             </ul>
                         </li>
                         <li class="nav-item">

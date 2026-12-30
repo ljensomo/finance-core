@@ -35,6 +35,7 @@ Route::middleware('auth:web')->group(function(){
     $modules = [
         'dashboard' => [],
         'monthly-dashboard' => [],
+        'year-end-review' => [],
         'reports' => [],
         'settings' => [],
         'transactions' => [
@@ -110,6 +111,10 @@ Route::middleware('auth:web')->group(function(){
     Route::get('/api/reports/monthly-income-expenses', [ReportController::class, 'getMonthlyIncomeExpenses'])->name('reports.monthlyIncomeExpenses');
     Route::get('/api/reports/spending-breakdown', [ReportController::class, 'getSpendingBreakdown'])->name('reports.spendingBreakdown');
     Route::post('/api/reports/export-transactions', [App\Exports\TransactionExport::class, 'exportCsv'])->name('reports.exportTransactions');
+
+    // Year-End Review & Analytics routes
+    Route::get('/api/year-end-review', [ReportController::class, 'getYearEndReview'])->name('reports.yearEndReview');
+    Route::get('/api/year-end-review/export', [ReportController::class, 'exportYearEndCsv'])->name('reports.yearEndReviewExport');
 
     // Google Sheet Routes
     Route::get('/google-sheet/sync', [GoogleSheetsController::class, 'syncTransactions']);
