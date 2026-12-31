@@ -31,6 +31,17 @@ class StoreBudgetItemRequest extends FormRequest
             $trimmedTag = trim($this->input('tag'));
             $this->merge(['tag' => $trimmedTag !== '' ? $trimmedTag : null]);
         }
+
+        $isRecurring = filter_var($this->input('is_recurring', false), FILTER_VALIDATE_BOOLEAN);
+        $this->merge([
+            'is_recurring' => $isRecurring,
+            'recurrence_frequency' => $isRecurring
+                ? ($this->input('recurrence_frequency') ?: 'every_budget')
+                : null,
+            'recurrence_end_date' => $isRecurring && $this->input('recurrence_end_date')
+                ? $this->input('recurrence_end_date')
+                : null,
+        ]);
     }
 
     public function rules(): array
@@ -48,6 +59,9 @@ class StoreBudgetItemRequest extends FormRequest
             'amount' => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
             'tag' => ['nullable', 'string', 'max:100'],
+            'is_recurring' => ['boolean'],
+            'recurrence_frequency' => ['nullable', 'string', Rule::in(['every_budget', 'monthly', 'quarterly'])],
+            'recurrence_end_date' => ['nullable', 'date'],
         ];
 
         if ($this->isMethod('post')) {
@@ -73,6 +87,8 @@ class StoreBudgetItemRequest extends FormRequest
             'amount.required'      => 'Please enter a budget amount (enter 0 for planning).',
             'amount.numeric'       => 'Budget amount must be a valid number.',
             'amount.min'           => 'Budget amount cannot be negative.',
+            'recurrence_frequency.in' => 'Selected repeating frequency is invalid.',
+            'recurrence_end_date.date' => 'Recurrence end date must be a valid date.',
         ];
     }
 }

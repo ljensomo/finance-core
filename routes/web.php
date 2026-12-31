@@ -72,6 +72,9 @@ Route::middleware('auth:web')->group(function(){
         ],
     ];
 
+    // Repeating budget item discovery (must precede dynamic /api/budget-items/{id} routes)
+    Route::get('/api/budget-items/recurring', [BudgetItemController::class, 'recurringTemplates'])->name('budgetItems.recurring');
+
     // build the routes dynamically
     foreach ($modules as $module => $data){
         Route::get('/'.$module, function () {
@@ -126,6 +129,8 @@ Route::middleware('auth:web')->group(function(){
     Route::get('/budgets/comparison/{id}', [BudgetController::class, 'getBudgetItemComparison'])->name('budgets.comparison');
     Route::get('/budgets/active', [BudgetController::class, 'getActiveBudgets'])->name('budgets.active');
     Route::get('/budgets/last-month', [BudgetController::class, 'getLastMonthTotalBudget'])->name('budgets.lastMonth');
+    Route::post('/api/budgets/{id}/import-recurring', [BudgetController::class, 'importRecurringItems'])->name('budgets.importRecurring');
+    Route::patch('/api/budget-items/{id}/toggle-recurring', [BudgetItemController::class, 'toggleRecurring'])->name('budgetItems.toggleRecurring');
 
     // Wishlist Categories Routes
     Route::get('/wishlist-categories/{type}', [WishlistCategoryController::class, 'list'])->whereNumber('type');
