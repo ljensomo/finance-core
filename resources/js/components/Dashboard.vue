@@ -14,6 +14,7 @@
                 <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-3 py-2">
                     <i class="fa-solid fa-circle fa-2xs me-1"></i> Live Summary
                 </span>
+                <DashboardHelpModal current-view="overall" />
                 <router-link to="/year-end-review" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
                     <i class="fa-solid fa-chart-column me-1"></i> Year-End Review
                 </router-link>
@@ -168,7 +169,13 @@
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-3">
-                            <p class="text-success small fw-bold text-uppercase mb-1">Avg. Monthly In</p>
+                            <p class="text-success small fw-bold text-uppercase mb-1">
+                                Avg. Monthly In
+                                <MetricInfoHint
+                                    label="Average Monthly Income"
+                                    text="Average monthly income calculated across completed calendar months prior to the current month (falls back to all months if newer)."
+                                />
+                            </p>
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <h4 class="fw-bold text-success mb-0 tabular-nums font-monospace">{{ formatPeso(monthlyIncome) }}</h4>
                                 <i class="fa-solid fa-arrow-trend-up text-success opacity-50"></i>
@@ -181,7 +188,13 @@
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-3">
-                            <p class="text-danger small fw-bold text-uppercase mb-1">Avg. Monthly Out</p>
+                            <p class="text-danger small fw-bold text-uppercase mb-1">
+                                Avg. Monthly Out
+                                <MetricInfoHint
+                                    label="Average Monthly Expenses"
+                                    text="Average monthly spending across completed calendar months prior to the current month."
+                                />
+                            </p>
                             <div class="d-flex align-items-center justify-content-between gap-2">
                                 <h4 class="fw-bold text-danger mb-0 tabular-nums font-monospace">{{ formatPeso(monthlyExpenses) }}</h4>
                                 <i class="fa-solid fa-arrow-trend-down text-danger opacity-50"></i>
@@ -195,7 +208,13 @@
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center justify-content-between mb-1">
-                                <p class="text-secondary small fw-bold text-uppercase mb-0">Net Savings Rate</p>
+                                <p class="text-secondary small fw-bold text-uppercase mb-0">
+                                    Net Savings Rate
+                                    <MetricInfoHint
+                                        label="Net Savings Rate"
+                                        text="(Total Income − Total Expenses) ÷ Total Income × 100. Shown separately from dedicated Savings category transfers."
+                                    />
+                                </p>
                                 <span class="badge rounded-pill" :class="savingsRate >= 20 ? 'bg-success-subtle text-success' : savingsRate >= 0 ? 'bg-primary-subtle text-primary' : 'bg-danger-subtle text-danger'">
                                     {{ savingsRateDescription }}
                                 </span>
@@ -221,7 +240,13 @@
                     <div class="card border-0 shadow-sm rounded-4 h-100">
                         <div class="card-body p-3">
                             <div class="d-flex align-items-center justify-content-between mb-1">
-                                <p class="text-secondary small fw-bold text-uppercase mb-0">DTI Ratio</p>
+                                <p class="text-secondary small fw-bold text-uppercase mb-0">
+                                    DTI Ratio
+                                    <MetricInfoHint
+                                        label="Debt-to-Income Ratio"
+                                        text="Debt/Loan payments ÷ Total Income × 100. ≤ 20% Low, ≤ 36% Manageable, > 36% Elevated/High."
+                                    />
+                                </p>
                                 <span class="badge rounded-pill" :class="debtToIncomeRatio > 36 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'">
                                     {{ debtToIncomeRatioDescription }}
                                 </span>
@@ -404,6 +429,8 @@ import {
     PointElement,
     Filler,
 } from 'chart.js';
+import DashboardHelpModal from './Shared/DashboardHelpModal.vue';
+import MetricInfoHint from './Shared/MetricInfoHint.vue';
 
 Chart.register(
     Title,
@@ -421,6 +448,10 @@ Chart.register(
 
 export default {
     name: 'Dashboard',
+    components: {
+        DashboardHelpModal,
+        MetricInfoHint,
+    },
     data() {
         return {
             currentYear: new Date().getFullYear(),
