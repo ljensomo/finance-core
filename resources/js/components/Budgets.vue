@@ -298,6 +298,30 @@
                     </div>
                 </div>
 
+                <!-- Include Repeating Items (Create Mode Only) -->
+                <div v-if="!isEditing" class="p-3 rounded-3 border bg-light-subtle mb-3">
+                    <div class="form-check form-switch d-flex align-items-start gap-2 mb-0">
+                        <input
+                            class="form-check-input ms-0 mt-1 flex-shrink-0"
+                            type="checkbox"
+                            role="switch"
+                            id="include_recurring_items"
+                            v-model="form.include_recurring_items"
+                        >
+                        <label class="form-check-label ms-1" for="include_recurring_items">
+                            <span class="fw-semibold text-dark d-flex align-items-center flex-wrap gap-2">
+                                <span>Include repeating budget items</span>
+                                <span v-if="recurringTemplatesCount > 0" class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle">
+                                    {{ recurringTemplatesCount }} active
+                                </span>
+                            </span>
+                            <span class="text-muted small d-block mt-1">
+                                Automatically copy eligible repeating allocations into this new budget.
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Fixed Sticky Footer -->
@@ -375,7 +399,10 @@
                     status: 1,
                     start_date: null,
                     end_date: null,
+                    include_recurring_items: true,
                 },
+                isEditing: false,
+                recurringTemplatesCount: 0,
                 perPage: 10,
                 currentPage: 1,
                 rows: 0,
@@ -463,7 +490,7 @@
                     return 'table-secondary opacity-75';
                 }
             }, 
-            add() {
+            async add() {
                 const formatLocalDate = (date) => {
                     const year = date.getFullYear();
                     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -487,10 +514,17 @@
                         budget_name: null,
                         start_date: startDateFormatted,
                         end_date: endDateFormatted,
-                        status: 1
+                        status: 1,
+                        include_recurring_items: true,
                     };
                 this.openModal('budgetCanvas');
 
+                try {
+                    const res = await axios.get('/api/budget-items/recurring');
+                    this.recurringTemplatesCount = Array.isArray(res.data) ? res.data.length : 0;
+                } catch {
+                    this.recurringTemplatesCount = 0;
+                }
             },
             edit(id){
                 this.fetchItem({
@@ -508,21 +542,54 @@
                     }
                 })
             },
-            submitForm(e){
+            async submitForm(e){
                 e.preventDefault();
 
-                this.saveItem({
-                    url: this.isEditing ? `/api/budgets/${this.form.id}` : '/api/budgets',
-                    method: this.isEditing ? 'put' : 'post',
-                    data: this.form,
-                    successMessage: this.isEditing ? 'Budget updated successfully!' : 'Budget saved successfully!',
-                    errorMessage: this.isEditing ? 'Failed to update budget.' : 'Failed to save budget.',
-                    callback: () => {
-                        e.target.reset();
-                        this.loadBudgets();
-                        this.closeModal('budgetCanvas');
-                    }
-                });
+                if (this.isEditing) {
+                    this.saveItem({
+                        url: `/api/budgets/${this.form.id}`,
+                        method: 'put',
+                        data: this.form,
+                        successMessage: 'Budget updated successfully!',
+                        errorMessage: 'Failed to update budget.',
+                        callback: () => {
+                            e.target.reset();
+                            this.loadBudgets();
+                            this.closeModal('budgetCanvas');
+                        }
+                    });
+                    return;
+                }
+
+                try {
+                    const response = await axios.post('/api/budgets', this.form);
+                    const addedCount = Number(response.data?.recurring_items_added) || 0;
+                    const text = addedCount > 0
+                        ? `Budget saved with ${addedCount} repeating item${addedCount === 1 ? '' : 's'} added.`
+                        : 'Budget saved successfully!';
+
+                    this.$swal({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Saved!',
+                        text,
+                        showConfirmButton: false,
+                        timer: 4500,
+                        timerProgressBar: true,
+                        showCloseButton: true,
+                    });
+
+                    e.target.reset();
+                    this.loadBudgets();
+                    this.closeModal('budgetCanvas');
+                } catch (error) {
+                    this.$swal({
+                        icon: 'error',
+                        title: 'Action Failed',
+                        text: error.response?.data?.message || 'Failed to save budget.',
+                    });
+                }
             },
             remove(id){
                 this.deleteItem({

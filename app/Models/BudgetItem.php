@@ -19,11 +19,18 @@ class BudgetItem extends Model
         'amount',
         'description',
         'tag',
+        'is_recurring',
+        'recurrence_frequency',
+        'recurrence_end_date',
+        'recurring_source_id',
     ];
 
     protected $casts = [
-        'amount'  => 'decimal:2',
-        'version' => 'integer',
+        'amount'              => 'decimal:2',
+        'version'             => 'integer',
+        'is_recurring'        => 'boolean',
+        'recurrence_end_date' => 'date:Y-m-d',
+        'recurring_source_id' => 'integer',
     ];
 
     protected static function booted(): void
@@ -44,7 +51,22 @@ class BudgetItem extends Model
                 $group->budget_item_id = null;
                 $group->save();
             });
+
+            self::where('recurring_source_id', $budgetItem->id)->each(function (BudgetItem $child): void {
+                $child->recurring_source_id = null;
+                $child->save();
+            });
         });
+    }
+
+    public function recurringSource()
+    {
+        return $this->belongsTo(BudgetItem::class, 'recurring_source_id');
+    }
+
+    public function recurringClones()
+    {
+        return $this->hasMany(BudgetItem::class, 'recurring_source_id');
     }
 
     public function budget()

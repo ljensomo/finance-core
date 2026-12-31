@@ -147,9 +147,12 @@
         <div class="card shadow-sm border border-secondary-subtle rounded-4 overflow-hidden">
             <div class="card-body">
                 <div class="row g-3 mb-4 align-items-center">
-                    <div class="col-md-8 d-flex gap-2">
+                    <div class="col-md-8 d-flex flex-wrap gap-2">
                         <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add()">
                             <i class="fa-solid fa-plus me-2"></i>Add Item
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 shadow-sm" @click="openImportRecurringModal()">
+                            <i class="fa-solid fa-repeat me-2"></i>Import Repeating Items
                         </button>
                     </div>
                     <div class="col-md-4 d-flex gap-2 align-items-center">
@@ -182,6 +185,22 @@
                         striped
                         thead-class="table-light text-uppercase small fw-bold"
                     >
+
+                        <!-- Custom Cell Template for Item Name + Repeating Badge -->
+                        <template #cell(item_name)="{ item }">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <span class="fw-semibold text-dark">{{ item.item_name }}</span>
+                                <span
+                                    v-if="item.is_recurring"
+                                    class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill d-inline-flex align-items-center gap-1"
+                                    style="font-size: 0.7rem;"
+                                    :title="formatRecurrenceLabel(item)"
+                                >
+                                    <i class="fa-solid fa-repeat"></i>
+                                    <span>{{ formatFrequencyShort(item.recurrence_frequency) }}</span>
+                                </span>
+                            </div>
+                        </template>
 
                         <!-- Custom Cell Template for Budget Amount -->
                         <template #cell(amount)="{ item }">
@@ -240,6 +259,19 @@
 
                         <template #cell(actions)="row">
                             <div class="d-flex gap-1">
+                                <BButton 
+                                    size="sm" 
+                                    variant="light" 
+                                    class="btn-icon rounded-circle shadow-sm px-2 py-1"
+                                    :class="row.item.is_recurring
+                                        ? 'bg-info-subtle border-info-subtle text-info-emphasis'
+                                        : 'bg-light border-secondary-subtle text-secondary'"
+                                    @click="toggleItemRecurring(row.item)"
+                                    :title="row.item.is_recurring ? 'Stop Repeating' : 'Make Repeating'"
+                                >
+                                    <i class="fa-solid fa-repeat small"></i>
+                                </BButton>
+
                                 <BButton 
                                     size="sm" 
                                     variant="light" 
@@ -488,6 +520,58 @@
                             ></div>
                         </div>
                     </div>
+
+                    <!-- Repeating Schedule Options -->
+                    <div class="p-3 rounded-3 border bg-light-subtle">
+                        <div class="form-check form-switch d-flex align-items-start gap-2 mb-0">
+                            <input
+                                class="form-check-input ms-0 mt-1 flex-shrink-0"
+                                type="checkbox"
+                                role="switch"
+                                id="item_is_recurring"
+                                v-model="form.is_recurring"
+                                @change="onRecurringToggle"
+                            >
+                            <label class="form-check-label ms-1" for="item_is_recurring">
+                                <span class="fw-semibold text-dark d-block">Repeat in future budgets</span>
+                                <span class="text-muted small d-block">
+                                    Automatically include this item when creating new budgets or importing repeating items.
+                                </span>
+                            </label>
+                        </div>
+
+                        <div v-if="form.is_recurring" class="row g-2 mt-2 pt-2 border-top">
+                            <div class="col-6">
+                                <label for="item_recurrence_frequency" class="form-label small fw-semibold text-dark mb-1">Frequency</label>
+                                <select
+                                    id="item_recurrence_frequency"
+                                    v-model="form.recurrence_frequency"
+                                    class="form-select form-select-sm shadow-none"
+                                    :class="{ 'is-invalid': errors.recurrence_frequency }"
+                                    @change="clearFieldError('recurrence_frequency')"
+                                >
+                                    <option value="every_budget">Every Budget</option>
+                                    <option value="monthly">Monthly</option>
+                                    <option value="quarterly">Quarterly (Every 3 mos)</option>
+                                </select>
+                                <div v-if="errors.recurrence_frequency" class="text-danger small mt-1">{{ errors.recurrence_frequency }}</div>
+                            </div>
+                            <div class="col-6">
+                                <label for="item_recurrence_end_date" class="form-label small fw-semibold text-dark mb-1">
+                                    End Date <span class="text-muted fw-normal">(Optional)</span>
+                                </label>
+                                <input
+                                    id="item_recurrence_end_date"
+                                    type="date"
+                                    v-model="form.recurrence_end_date"
+                                    class="form-control form-control-sm shadow-none"
+                                    :class="{ 'is-invalid': errors.recurrence_end_date }"
+                                    @input="clearFieldError('recurrence_end_date')"
+                                >
+                                <div v-if="errors.recurrence_end_date" class="text-danger small mt-1">{{ errors.recurrence_end_date }}</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
             </div>
@@ -508,6 +592,107 @@
                 </button>
             </div>
         </form>
+    </div>
+
+    <!-- Import Repeating Items Modal -->
+    <div class="modal fade" id="importRecurringModal" tabindex="-1" aria-labelledby="importRecurringModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom px-4 py-3">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="importRecurringModalLabel">
+                            <i class="fa-solid fa-repeat text-primary me-2"></i>Import Repeating Budget Items
+                        </h5>
+                        <p class="text-muted small mb-0">
+                            Select repeating allocations to copy into <strong>{{ budget.budget_name || 'this budget' }}</strong>.
+                        </p>
+                    </div>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body px-4 py-3">
+                    <div v-if="isLoadingRecurring" class="text-center py-4 text-muted">
+                        <div class="spinner-border spinner-border-sm me-2 text-primary" role="status"></div>
+                        <span class="small">Loading repeating items...</span>
+                    </div>
+
+                    <div v-else-if="recurringTemplates.length === 0" class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-repeat fs-2 opacity-50 mb-2 d-block"></i>
+                        <p class="small mb-0">No repeating budget items found yet. Turn on <strong>Repeat in future budgets</strong> when creating or editing an item.</p>
+                    </div>
+
+                    <div v-else>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-secondary fw-semibold">
+                                {{ selectedTemplateIds.length }} selected
+                            </span>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="selectAllEligibleRecurring">
+                                    Select all eligible
+                                </button>
+                                <span class="text-muted">·</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-secondary" @click="selectedTemplateIds = []">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="list-group rounded-3 border" style="max-height: 360px; overflow-y: auto;">
+                            <label
+                                v-for="tpl in recurringTemplates"
+                                :key="tpl.canonical_source_id"
+                                class="list-group-item list-group-item-action d-flex align-items-center justify-content-between gap-3 py-2.5"
+                                :class="{ 'bg-light text-muted': tpl.already_in_budget }"
+                            >
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <input
+                                        class="form-check-input flex-shrink-0 mt-0"
+                                        type="checkbox"
+                                        :value="tpl.canonical_source_id"
+                                        v-model="selectedTemplateIds"
+                                        :disabled="tpl.already_in_budget"
+                                    >
+                                    <div class="min-w-0">
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            <span class="fw-semibold text-dark small">{{ tpl.item_name }}</span>
+                                            <span v-if="tpl.already_in_budget" class="badge bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 0.68rem;">
+                                                Already in budget
+                                            </span>
+                                            <span v-else-if="tpl.past_end_date" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size: 0.68rem;">
+                                                Past end date ({{ tpl.recurrence_end_date }})
+                                            </span>
+                                        </div>
+                                        <div class="text-muted small text-truncate">
+                                            {{ tpl.category ? tpl.category.name : 'Uncategorized' }}
+                                            · {{ formatFrequencyShort(tpl.recurrence_frequency) }}
+                                            <span v-if="tpl.source_budget_name"> · From {{ tpl.source_budget_name }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="fw-bold font-monospace small text-dark flex-shrink-0">
+                                    {{ formatPeso(tpl.amount) }}
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top bg-light px-4 py-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                        Close
+                    </button>
+                    <button
+                        type="button"
+                        class="btn btn-primary rounded-pill px-4 fw-bold"
+                        :disabled="isImportingRecurring || selectedTemplateIds.length === 0"
+                        @click="importSelectedRecurring"
+                    >
+                        <span v-if="isImportingRecurring" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                        Import Selected ({{ selectedTemplateIds.length }})
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 <script>
@@ -592,8 +777,15 @@
                     item_name: null,
                     category_id: null,
                     description: null,
-                    amount: null
+                    amount: null,
+                    is_recurring: false,
+                    recurrence_frequency: 'every_budget',
+                    recurrence_end_date: null,
                 },
+                recurringTemplates: [],
+                selectedTemplateIds: [],
+                isLoadingRecurring: false,
+                isImportingRecurring: false,
                 perPage: ref(10),
                 currentPage: ref(1),
                 rows: ref(0),
@@ -879,7 +1071,10 @@
                     item_name: '',
                     category_id: null,
                     description: null,
-                    amount: ''
+                    amount: '',
+                    is_recurring: false,
+                    recurrence_frequency: 'every_budget',
+                    recurrence_end_date: null,
                 };
                 if (this.$refs.wysiwygEditor) {
                     this.$refs.wysiwygEditor.innerHTML = '';
@@ -900,6 +1095,9 @@
                             ...response,
                             category_id: response.category_id ? Number(response.category_id) : null,
                             amount: response.amount !== null && response.amount !== undefined ? Number(response.amount) : 0,
+                            is_recurring: Boolean(response.is_recurring),
+                            recurrence_frequency: response.recurrence_frequency || 'every_budget',
+                            recurrence_end_date: response.recurrence_end_date ? String(response.recurrence_end_date).split('T')[0] : null,
                         };
                         if (this.$refs.wysiwygEditor) {
                             this.$refs.wysiwygEditor.innerHTML = this.form.description || '';
@@ -909,6 +1107,131 @@
                         this.openModal('budgetCanvas');
                     }
                 });
+            },
+            onRecurringToggle() {
+                if (this.form.is_recurring && !this.form.recurrence_frequency) {
+                    this.form.recurrence_frequency = 'every_budget';
+                }
+                if (!this.form.is_recurring) {
+                    this.form.recurrence_end_date = null;
+                    this.clearFieldError('recurrence_frequency');
+                    this.clearFieldError('recurrence_end_date');
+                }
+            },
+            formatFrequencyShort(freq) {
+                const map = {
+                    every_budget: 'Repeating',
+                    monthly: 'Monthly',
+                    quarterly: 'Quarterly',
+                };
+                return map[freq] || 'Repeating';
+            },
+            formatRecurrenceLabel(item) {
+                const freqLabel = this.formatFrequencyShort(item.recurrence_frequency);
+                return item.recurrence_end_date
+                    ? `${freqLabel} until ${item.recurrence_end_date}`
+                    : `${freqLabel} in future budgets`;
+            },
+            async toggleItemRecurring(item) {
+                try {
+                    const nextState = !item.is_recurring;
+                    await axios.patch(`/api/budget-items/${item.id}/toggle-recurring`, {
+                        is_recurring: nextState,
+                    });
+                    item.is_recurring = nextState;
+                    if (nextState && !item.recurrence_frequency) {
+                        item.recurrence_frequency = 'every_budget';
+                    }
+                    this.$swal({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: nextState ? 'Repeating Enabled' : 'Repeating Stopped',
+                        text: nextState
+                            ? `"${item.item_name}" will repeat in future budgets.`
+                            : `"${item.item_name}" will no longer repeat automatically.`,
+                        showConfirmButton: false,
+                        timer: 3500,
+                        timerProgressBar: true,
+                    });
+                } catch (error) {
+                    this.$swal({
+                        icon: 'error',
+                        title: 'Action Failed',
+                        text: error.response?.data?.message || 'Could not update repeating option.',
+                    });
+                }
+            },
+            async openImportRecurringModal() {
+                const modalEl = document.getElementById('importRecurringModal');
+                if (modalEl && window.bootstrap) {
+                    window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+                }
+
+                this.isLoadingRecurring = true;
+                this.recurringTemplates = [];
+                this.selectedTemplateIds = [];
+
+                try {
+                    const res = await axios.get('/api/budget-items/recurring', {
+                        params: { budget_id: this.budgetId },
+                    });
+                    this.recurringTemplates = Array.isArray(res.data) ? res.data : [];
+                    this.selectAllEligibleRecurring();
+                } catch (error) {
+                    this.$swal({
+                        icon: 'error',
+                        title: 'Load Failed',
+                        text: error.response?.data?.message || 'Could not load repeating budget items.',
+                    });
+                } finally {
+                    this.isLoadingRecurring = false;
+                }
+            },
+            selectAllEligibleRecurring() {
+                this.selectedTemplateIds = this.recurringTemplates
+                    .filter((tpl) => !tpl.already_in_budget && !tpl.past_end_date)
+                    .map((tpl) => tpl.canonical_source_id);
+            },
+            async importSelectedRecurring() {
+                if (this.isImportingRecurring || this.selectedTemplateIds.length === 0) return;
+
+                this.isImportingRecurring = true;
+                try {
+                    const res = await axios.post(`/api/budgets/${this.budgetId}/import-recurring`, {
+                        template_ids: this.selectedTemplateIds,
+                    });
+                    const added = Number(res.data?.added_count) || 0;
+
+                    const modalEl = document.getElementById('importRecurringModal');
+                    if (modalEl && window.bootstrap) {
+                        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                    }
+
+                    await this.loadBudgets();
+                    this.fetchBudgetItemComparison();
+
+                    this.$swal({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Imported!',
+                        text: added > 0
+                            ? `${added} repeating budget item${added === 1 ? '' : 's'} imported.`
+                            : 'Selected repeating items were already present.',
+                        showConfirmButton: false,
+                        timer: 4000,
+                        timerProgressBar: true,
+                    });
+                } catch (error) {
+                    this.$swal({
+                        icon: 'error',
+                        title: 'Import Failed',
+                        text: error.response?.data?.message || 'Failed to import repeating budget items.',
+                    });
+                } finally {
+                    this.isImportingRecurring = false;
+                }
             },
             clearFieldError(field) {
                 if (this.errors[field]) {
@@ -974,12 +1297,16 @@
                 if (this.isSubmitting) return;
                 if (!this.validateForm()) return;
 
+                const isRecurring = Boolean(this.form.is_recurring);
                 const payload = {
                     ...this.form,
                     budget_id: this.form.budget_id || this.$route.query.id,
                     item_name: String(this.form.item_name).trim(),
                     category_id: Number(this.form.category_id),
                     amount: Number(this.form.amount),
+                    is_recurring: isRecurring,
+                    recurrence_frequency: isRecurring ? (this.form.recurrence_frequency || 'every_budget') : null,
+                    recurrence_end_date: isRecurring && this.form.recurrence_end_date ? this.form.recurrence_end_date : null,
                 };
 
                 const url = this.isEditing ? `/api/budget-items/${this.form.id}` : '/api/budget-items';
