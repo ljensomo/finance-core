@@ -78,6 +78,8 @@
                                     <i class="fa-solid fa-file-csv me-1"></i> Export CSV
                                 </span>
                             </button>
+
+                            <DashboardHelpModal current-view="year-end" />
                         </div>
                     </div>
                 </div>
@@ -249,7 +251,13 @@
                         <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                    <span class="text-secondary small fw-bold text-uppercase">Net Cash Flow</span>
+                                    <span class="text-secondary small fw-bold text-uppercase">
+                                        Net Cash Flow
+                                        <MetricInfoHint
+                                            label="Annual Net Cash Flow"
+                                            text="Annual Total Income minus Total Expenses for the selected year, with YoY % delta."
+                                        />
+                                    </span>
                                     <span class="kpi-icon bg-primary-subtle text-primary rounded-circle">
                                         <i class="fa-solid fa-scale-balanced"></i>
                                     </span>
@@ -283,7 +291,13 @@
                         <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                    <span class="text-secondary small fw-bold text-uppercase">Savings Rate</span>
+                                    <span class="text-secondary small fw-bold text-uppercase">
+                                        Savings Rate
+                                        <MetricInfoHint
+                                            label="Annual Savings Rate"
+                                            text="(Annual Income − Annual Expenses) ÷ Annual Income × 100. YoY change is shown in percentage points (pp)."
+                                        />
+                                    </span>
                                     <span class="kpi-icon bg-info-subtle text-info-emphasis rounded-circle">
                                         <i class="fa-solid fa-piggy-bank"></i>
                                     </span>
@@ -484,7 +498,13 @@
                         <div class="card-body p-3 p-md-4">
                             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                                 <div>
-                                    <h5 class="fw-bold mb-0 text-dark">Budget vs. Actual Performance</h5>
+                                    <h5 class="fw-bold mb-0 text-dark">
+                                        Budget vs. Actual Performance
+                                        <MetricInfoHint
+                                            label="Budget vs. Actual"
+                                            text="Compares planned budget limits overlapping the year against actual expense transactions in each budget's date range."
+                                        />
+                                    </h5>
                                     <p class="text-secondary small mb-0">Budgets overlapping {{ selectedYear }}</p>
                                 </div>
                                 <div v-if="budgets.items.length > 0" class="d-flex align-items-center gap-2">
@@ -733,6 +753,8 @@ import {
     LinearScale,
     Filler,
 } from 'chart.js';
+import DashboardHelpModal from './Shared/DashboardHelpModal.vue';
+import MetricInfoHint from './Shared/MetricInfoHint.vue';
 
 Chart.register(
     Title,
@@ -752,6 +774,10 @@ Chart.register(
 
 export default {
     name: 'YearEndReview',
+    components: {
+        DashboardHelpModal,
+        MetricInfoHint,
+    },
     data() {
         const currentYear = new Date().getFullYear();
         return {

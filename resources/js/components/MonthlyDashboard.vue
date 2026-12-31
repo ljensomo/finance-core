@@ -67,6 +67,8 @@
                             >
                                 This Month
                             </button>
+
+                            <DashboardHelpModal current-view="monthly" />
                         </div>
                     </div>
                 </div>
@@ -253,7 +255,13 @@
                         <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                                    <span class="text-secondary small fw-bold text-uppercase">Savings Rate</span>
+                                    <span class="text-secondary small fw-bold text-uppercase">
+                                        Savings Rate
+                                        <MetricInfoHint
+                                            label="Monthly Savings Rate"
+                                            text="(Monthly Income − Monthly Expenses) ÷ Monthly Income × 100. Shown alongside Savings category transfers."
+                                        />
+                                    </span>
                                     <span class="kpi-icon bg-info-subtle text-info-emphasis rounded-circle">
                                         <i class="fa-solid fa-piggy-bank"></i>
                                     </span>
@@ -330,6 +338,10 @@
                                 </div>
                                 <span class="badge rounded-pill tabular-nums" :class="debtToIncomeRatio > 36 ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'">
                                     DTI Ratio: {{ debtToIncomeRatio }}% ({{ debtToIncomeRatioDescription }})
+                                    <MetricInfoHint
+                                        label="Debt-to-Income Ratio"
+                                        text="Monthly debt payments ÷ Monthly Income × 100. ≤ 20% Low, ≤ 36% Manageable, > 36% Elevated/High."
+                                    />
                                 </span>
                             </div>
                             <p class="mb-0 text-dark small">
@@ -350,6 +362,11 @@
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <span class="small text-uppercase fw-bold opacity-75">
                                     {{ budgetRemaining >= 0 ? 'Budget Remaining' : 'Over Budget By' }}
+                                    <MetricInfoHint
+                                        label="Budget Remaining"
+                                        text="Total Budgeted Limit across active budgets covering this month minus actual monthly expenses."
+                                        :light="true"
+                                    />
                                 </span>
                                 <i class="fa-solid fa-wallet opacity-50"></i>
                             </div>
@@ -450,6 +467,8 @@ import {
     CategoryScale,
     LinearScale,
 } from 'chart.js';
+import DashboardHelpModal from './Shared/DashboardHelpModal.vue';
+import MetricInfoHint from './Shared/MetricInfoHint.vue';
 
 Chart.register(
     Title,
@@ -463,6 +482,10 @@ Chart.register(
 
 export default {
     name: 'MonthlyDashboard',
+    components: {
+        DashboardHelpModal,
+        MetricInfoHint,
+    },
     data() {
         const currentMonth = this.getCurrentMonthYearString();
         return {
