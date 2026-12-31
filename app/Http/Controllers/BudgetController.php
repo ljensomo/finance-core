@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Budget;
 use App\Models\BudgetItem;
+use App\Models\Transaction;
 use App\Services\RecurringBudgetItemService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -124,17 +125,96 @@ class BudgetController extends Controller
 
     public function getBudgetItemComparison($budgetId)
     {
-        Budget::where('user_id', Auth::id())->findOrFail($budgetId);
+        $userId = Auth::id();
+        $budget = Budget::where('user_id', $userId)->findOrFail($budgetId);
 
-        $budgetItems = BudgetItem::query()
+        $rawItems = BudgetItem::query()
             ->select(['id', 'budget_id', 'item_name', 'amount'])
-            ->where('budget_id', $budgetId)
+            ->where('budget_id', $budget->id)
             ->withSum(['transactions as actual' => function ($query) {
                 $query->where('type', 2);
             }], 'amount')
             ->get();
 
-        return response()->json($budgetItems);
+        $overBudgetCount = 0;
+        $onTrackCount = 0;
+        $planningCount = 0;
+
+        $items = $rawItems->map(function ($item) use (&$overBudgetCount, &$onTrackCount, &$planningCount) {
+            $budgeted = round((float) $item->amount, 2);
+            $actual = round((float) ($item->actual ?? 0), 2);
+            $remaining = round($budgeted - $actual, 2);
+            $usedPct = $budgeted > 0 ? round(($actual / $budgeted) * 100, 1) : ($actual > 0 ? 100.0 : 0.0);
+
+            if ($actual > $budgeted) {
+                $overBudgetCount++;
+            } elseif ($budgeted == 0.0) {
+                $planningCount++;
+            } else {
+                $onTrackCount++;
+            }
+
+            return [
+                'id'        => $item->id,
+                'budget_id' => $item->budget_id,
+                'item_name' => $item->item_name,
+                'amount'    => $budgeted,
+                'actual'    => $actual,
+                'remaining' => $remaining,
+                'used_pct'  => $usedPct,
+            ];
+        })->values();
+
+        $totalBudget = round((float) $items->sum('amount'), 2);
+        $totalActual = round((float) $items->sum('actual'), 2);
+        $remainingTotal = round($totalBudget - $totalActual, 2);
+        $usedPctTotal = $totalBudget > 0 ? round(($totalActual / $totalBudget) * 100, 1) : ($totalActual > 0 ? 100.0 : 0.0);
+
+        $prevBudget = null;
+        if ($budget->start_date) {
+            $prevBudget = Budget::where('user_id', $userId)
+                ->where('id', '!=', $budget->id)
+                ->where('start_date', '<', $budget->start_date->toDateString())
+                ->orderByDesc('start_date')
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        $prevTotalBudget = null;
+        $prevTotalActual = null;
+        if ($prevBudget) {
+            $prevItemIds = BudgetItem::where('budget_id', $prevBudget->id)->pluck('id');
+            $prevTotalBudget = round((float) BudgetItem::where('budget_id', $prevBudget->id)->sum('amount'), 2);
+            $prevTotalActual = $prevItemIds->isNotEmpty()
+                ? round((float) Transaction::where('user_id', $userId)
+                    ->where('type', 2)
+                    ->whereIn('budget_item_id', $prevItemIds)
+                    ->sum('amount'), 2)
+                : 0.0;
+        }
+
+        return response()->json([
+            'budget' => [
+                'id'                   => $budget->id,
+                'budget_name'          => $budget->budget_name,
+                'formatted_start_date' => $budget->formatted_start_date,
+                'formatted_end_date'   => $budget->formatted_end_date,
+                'status'               => (int) ($budget->status ?? 0),
+            ],
+            'items'   => $items,
+            'summary' => [
+                'total_budget'      => $totalBudget,
+                'total_actual'      => $totalActual,
+                'remaining'         => $remainingTotal,
+                'used_pct'          => $usedPctTotal,
+                'over_budget_count' => $overBudgetCount,
+                'on_track_count'    => $onTrackCount,
+                'planning_count'    => $planningCount,
+                'prev_budget_name'  => $prevBudget?->budget_name,
+                'prev_total_budget' => $prevTotalBudget,
+                'prev_total_actual' => $prevTotalActual,
+            ],
+        ]);
     }
 
     public function getActiveBudgets()
