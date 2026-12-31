@@ -2,28 +2,52 @@
     <!-- Page Content -->
     <div class="container-fluid">
         <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-            <h4 class="mb-1 text-primary fw-bold">
-                <i class="fa-solid fa-calculator me-2"></i>
-                <Transition name="fade" mode="out-in">
-                    <span v-if="isDetailLoading" key="skeleton" class="placeholder-glow d-inline-block align-middle" style="width: 70%;">
-                        <span class="placeholder col-12 rounded bg-dark-subtle opacity-100"></span>
+                <h4 class="mb-1 text-primary fw-bold">
+                    <i class="fa-solid fa-calculator me-2"></i>
+                    <Transition name="fade" mode="out-in">
+                        <span v-if="isDetailLoading" key="skeleton" class="placeholder-glow d-inline-block align-middle" style="width: 220px;">
+                            <span class="placeholder col-12 rounded bg-dark-subtle opacity-100"></span>
+                        </span>
+                        <span v-else key="content" class="d-inline-block align-middle">
+                            {{ budget.budget_name }}
+                        </span>
+                    </Transition>
+                </h4>
+                <nav aria-label="breadcrumb" class="d-flex flex-wrap align-items-center gap-2">
+                    <small class="text-muted">Manage your budget allocations and track actual expenses.</small>
+                    <span v-if="!isDetailLoading && budget.formatted_start_date" class="badge rounded-pill bg-light text-secondary border small">
+                        {{ budget.formatted_start_date }} – {{ budget.formatted_end_date }}
                     </span>
-                    <span v-else key="content" class="d-inline-block align-middle">
-                        {{ budget.budget_name }}
+                    <span
+                        v-if="!isDetailLoading && budget.status !== undefined"
+                        class="badge rounded-pill small"
+                        :class="Number(budget.status) === 1 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                    >
+                        {{ Number(budget.status) === 1 ? 'Active' : 'Closed' }}
                     </span>
-                </Transition>
-            </h4>
-                <nav aria-label="breadcrumb">
-                    <small class="text-muted">Manage your monthly budget allocations and track expenses.</small>
                 </nav>
             </div>
             <div>
-                <a href="/budgets" class="btn btn-sm btn-outline-secondary rounded-pill px-4 me-2 fw-semibold">
+                <router-link to="/budgets" class="btn btn-sm btn-outline-secondary rounded-pill px-4 fw-semibold">
                     <i class="fa-solid fa-arrow-left me-2"></i>Back
-                </a>
+                </router-link>
             </div>
+        </div>
+
+        <!-- Comparison Error Banner -->
+        <div v-if="comparisonError" class="alert alert-danger border-0 shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4" role="alert">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+                <div>
+                    <div class="fw-bold">Unable to load budget performance metrics</div>
+                    <div class="small">{{ comparisonError }}</div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" @click="fetchBudgetItemComparison">
+                <i class="fa-solid fa-rotate-right me-1"></i> Retry
+            </button>
         </div>
 
         <!-- GRAPH & DASHBOARD SECTION -->
@@ -31,29 +55,64 @@
             <!-- Chart Column -->
             <div class="col-12 col-lg-8">
                 <div class="card border-1 shadow-sm rounded-3 h-100">
-                    <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
-                        <h6 class="fw-bold text-muted text-uppercase small mb-0">Budget vs. Actual Performance</h6>
-                        <!-- Switch-style Toggle Container -->
-                        <!-- Primary Subtle Switch Container -->
-                        <div class="bg-primary-subtle rounded-pill p-1 d-inline-flex align-items-center" role="group" aria-label="Chart Scale Selector">
-                            <button 
-                                type="button" 
-                                :class="['btn', 'btn-sm', 'rounded-pill', 'px-3', chartScaleType === 'linear' ? 'btn-primary shadow-sm fw-semibold' : 'btn-link text-primary text-decoration-none']"
-                                @click="setChartScale('linear')"
-                            >
-                                <i class="fa-solid fa-chart-simple me-1"></i>Linear
-                            </button>
-                            <button 
-                                type="button" 
-                                :class="['btn', 'btn-sm', 'rounded-pill', 'px-3', chartScaleType === 'logarithmic' ? 'btn-primary shadow-sm fw-semibold' : 'btn-link text-primary text-decoration-none']"
-                                @click="setChartScale('logarithmic')"
-                            >
-                                <i class="fa-solid fa-arrow-up-right-dots me-1"></i>Logarithmic
-                            </button>
+                    <div class="card-header bg-transparent border-0 pt-4 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <h6 class="fw-bold text-muted text-uppercase small mb-0">Budget vs. Actual Performance</h6>
+                            <small class="text-secondary" v-if="comparisonSummary.prev_budget_name">
+                                Compared vs. {{ comparisonSummary.prev_budget_name }}
+                            </small>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <!-- View Filter Switch -->
+                            <div class="btn-group btn-group-sm rounded-pill border bg-light p-1" role="group" aria-label="Chart Item Filter">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm rounded-pill px-2.5 border-0"
+                                    :class="chartFilter === 'all' ? 'btn-dark fw-semibold shadow-sm' : 'text-secondary bg-transparent'"
+                                    @click="setChartFilter('all')"
+                                >
+                                    All
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm rounded-pill px-2.5 border-0"
+                                    :class="chartFilter === 'over_budget' ? 'btn-danger fw-semibold shadow-sm' : 'text-secondary bg-transparent'"
+                                    @click="setChartFilter('over_budget')"
+                                >
+                                    Over Budget
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm rounded-pill px-2.5 border-0"
+                                    :class="chartFilter === 'highest_spend' ? 'btn-primary fw-semibold shadow-sm' : 'text-secondary bg-transparent'"
+                                    @click="setChartFilter('highest_spend')"
+                                >
+                                    Highest Spend
+                                </button>
+                            </div>
+
+                            <!-- Scale Toggle Container -->
+                            <div class="bg-primary-subtle rounded-pill p-1 d-inline-flex align-items-center" role="group" aria-label="Chart Scale Selector">
+                                <button 
+                                    type="button" 
+                                    :class="['btn', 'btn-sm', 'rounded-pill', 'px-3', chartScaleType === 'linear' ? 'btn-primary shadow-sm fw-semibold' : 'btn-link text-primary text-decoration-none']"
+                                    @click="setChartScale('linear')"
+                                >
+                                    <i class="fa-solid fa-chart-simple me-1"></i>Linear
+                                </button>
+                                <button 
+                                    type="button" 
+                                    :class="['btn', 'btn-sm', 'rounded-pill', 'px-3', chartScaleType === 'logarithmic' ? 'btn-primary shadow-sm fw-semibold' : 'btn-link text-primary text-decoration-none']"
+                                    @click="setChartScale('logarithmic')"
+                                >
+                                    <i class="fa-solid fa-arrow-up-right-dots me-1"></i>Logarithmic
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <div class="card-body px-4 pb-4">
-                        <div style="height: 300px;" class="position-relative">
+                        <div style="height: 330px;" class="position-relative">
                             
                             <!-- Skeleton Loader Overlay -->
                             <Transition name="fade">
@@ -82,8 +141,33 @@
                                 </div>
                             </Transition>
 
-                            <!-- Always present in DOM for Chart.js initialization -->
-                            <canvas id="budgetChart"></canvas> 
+                            <!-- Empty Chart States -->
+                            <div
+                                v-if="!isChartLoading && tags.length === 0"
+                                class="h-100 d-flex flex-column align-items-center justify-content-center text-center text-secondary bg-light-subtle rounded-3 border"
+                            >
+                                <i class="fa-solid fa-chart-column fs-2 opacity-50 mb-2"></i>
+                                <p class="fw-semibold text-dark small mb-1">No budget items to visualize yet</p>
+                                <p class="small text-secondary mb-3">Add your first item or import repeating items to start tracking.</p>
+                                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" @click="add()">
+                                    <i class="fa-solid fa-plus me-1"></i> Add First Item
+                                </button>
+                            </div>
+
+                            <div
+                                v-else-if="!isChartLoading && filteredChartItems.length === 0"
+                                class="h-100 d-flex flex-column align-items-center justify-content-center text-center text-secondary bg-light-subtle rounded-3 border"
+                            >
+                                <i class="fa-solid fa-circle-check fs-2 text-success opacity-75 mb-2"></i>
+                                <p class="fw-semibold text-dark small mb-1">No items match "{{ chartFilter === 'over_budget' ? 'Over Budget' : 'this filter' }}"</p>
+                                <p class="small text-secondary mb-2">All tracked budget items are currently within limit.</p>
+                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="setChartFilter('all')">
+                                    Show All Items
+                                </button>
+                            </div>
+
+                            <!-- Canvas stays mounted when items are visible -->
+                            <canvas v-show="!isChartLoading && filteredChartItems.length > 0" id="budgetChart"></canvas>
 
                         </div>
                     </div>
@@ -93,49 +177,110 @@
             <!-- Stats Column -->
             <div class="col-12 col-lg-4 d-flex flex-column gap-3">
                 
-                <!-- Total Budget Amount Card -->
-                <div class="card border-1 shadow-sm rounded-3 flex-fill">
-                    <div class="card-body d-flex align-items-center justify-content-between p-4">
-                        <!-- Left Content -->
-                        <div class="ms-3">
-                            <span class="fw-bold text-uppercase small text-muted d-block mb-1">Total Budget Amount</span>
-                            <h3 class="fw-bold text-dark mb-1">{{ formatPeso(animatedTotalBudget) }}</h3>
+                <!-- Total Budgeted Card -->
+                <div class="card border-1 shadow-sm rounded-3">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3 p-md-4">
+                        <div class="min-w-0">
+                            <span class="fw-bold text-uppercase small text-muted d-block mb-1">Total Budgeted</span>
+                            <h3 class="fw-bold text-dark mb-1 tabular-nums font-monospace">{{ formatPeso(animatedTotalBudget) }}</h3>
 
-                            <Transition name="fade-slide" mode="out-in">
-                                <!-- Skeleton Loader (Shows while loading OR before trend is calculated) -->
-                                <div v-if="isChartLoading || activeAnimations > 0 || !budgetTrend" class="placeholder-glow mt-1">
-                                    <span class="placeholder col-12 rounded-pill bg-secondary bg-opacity-25 py-2"></span>
-                                </div>
-
-                                <!-- Actual Content (Only renders once fully calculated) -->
-                                <span v-else :class="['badge', budgetTrend.isPositive ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger', 'rounded-pill px-2 py-1']">
-                                    <i :class="[budgetTrend.iconClass, 'me-1']"></i>{{ budgetTrend.text }}
-                                </span>
-                            </Transition>
+                            <div v-if="isChartLoading" class="placeholder-glow mt-1">
+                                <span class="placeholder col-8 rounded-pill bg-secondary bg-opacity-25 py-2"></span>
+                            </div>
+                            <span v-else-if="budgetTrend" :class="['badge rounded-pill px-2 py-1 tabular-nums', budgetTrend.badgeClass]">
+                                <i :class="[budgetTrend.iconClass, 'me-1']"></i>{{ budgetTrend.text }}
+                            </span>
                         </div>
 
-                        <!-- Right Icon Container (Font Awesome + Pure Bootstrap) -->
-                        <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 82px; height: 82px;">
-                            <i class="fa-solid fa-wallet fs-4"></i>
+                        <div class="bg-success-subtle text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="fa-solid fa-wallet fs-5"></i>
                         </div>
                     </div>
                 </div>
 
-                <!-- Total Expense Card -->
-                <div class="card border-1 shadow-sm rounded-3 flex-fill">
-                    <div class="card-body d-flex align-items-center justify-content-between p-4">
-                        <!-- Left Content -->
-                        <div class="ms-3">
-                            <span class="fw-bold text-uppercase small text-muted d-block mb-1">Total Expenses this month</span>
-                            <h3 class="fw-bold text-dark mb-1">{{ formatPeso(animatedTotalExpenses) }}</h3>
-                            <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1">
-                                <i class="fa-solid fa-arrow-trend-up me-1"></i>+5% from last month
+                <!-- Total Actual Spent Card -->
+                <div class="card border-1 shadow-sm rounded-3">
+                    <div class="card-body d-flex align-items-center justify-content-between p-3 p-md-4">
+                        <div class="min-w-0">
+                            <span class="fw-bold text-uppercase small text-muted d-block mb-1">Total Actual Spent</span>
+                            <h3 class="fw-bold text-danger mb-1 tabular-nums font-monospace">{{ formatPeso(animatedTotalExpenses) }}</h3>
+
+                            <div v-if="isChartLoading" class="placeholder-glow mt-1">
+                                <span class="placeholder col-8 rounded-pill bg-secondary bg-opacity-25 py-2"></span>
+                            </div>
+                            <div v-else class="d-flex flex-wrap align-items-center gap-1">
+                                <span class="badge rounded-pill bg-light text-dark border tabular-nums">
+                                    {{ comparisonSummary.used_pct }}% used
+                                </span>
+                                <span v-if="expenseTrend" :class="['badge rounded-pill px-2 py-1 tabular-nums', expenseTrend.badgeClass]">
+                                    <i :class="[expenseTrend.iconClass, 'me-1']"></i>{{ expenseTrend.text }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 56px; height: 56px;">
+                            <i class="fa-solid fa-credit-card fs-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Remaining / Over Budget Card -->
+                <div class="card border-1 shadow-sm rounded-3">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-uppercase small text-muted">
+                                {{ comparisonSummary.remaining >= 0 ? 'Remaining Budget' : 'Over Budget By' }}
+                            </span>
+                            <span
+                                class="badge rounded-pill tabular-nums"
+                                :class="comparisonSummary.used_pct > 100
+                                    ? 'bg-danger-subtle text-danger'
+                                    : comparisonSummary.used_pct >= 85
+                                        ? 'bg-warning-subtle text-warning-emphasis'
+                                        : 'bg-success-subtle text-success'"
+                            >
+                                {{ comparisonSummary.used_pct }}% utilized
                             </span>
                         </div>
 
-                        <!-- Right Icon Container (Font Awesome + Pure Bootstrap) -->
-                        <div class="bg-danger-subtle text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 82px; height: 82px;">
-                            <i class="fa-solid fa-credit-card fs-4"></i>
+                        <h4
+                            class="fw-bold mb-2 tabular-nums font-monospace"
+                            :class="comparisonSummary.remaining >= 0 ? 'text-success' : 'text-danger'"
+                        >
+                            {{ formatPeso(Math.abs(comparisonSummary.remaining)) }}
+                        </h4>
+
+                        <div class="progress bg-light" style="height: 8px;">
+                            <div
+                                class="progress-bar"
+                                :class="utilizationBarClass"
+                                role="progressbar"
+                                :style="{ width: Math.min(100, Math.max(0, comparisonSummary.used_pct)) + '%' }"
+                                :aria-valuenow="comparisonSummary.used_pct"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item Health Breakdown Card -->
+                <div class="card border-1 shadow-sm rounded-3">
+                    <div class="card-body p-3">
+                        <span class="fw-bold text-uppercase small text-muted d-block mb-2">Item Health</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1.5 tabular-nums">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                {{ comparisonSummary.over_budget_count }} Over Budget
+                            </span>
+                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 tabular-nums">
+                                <i class="fa-solid fa-circle-check me-1"></i>
+                                {{ comparisonSummary.on_track_count }} On Track
+                            </span>
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary border border-secondary-subtle px-2.5 py-1.5 tabular-nums">
+                                <i class="fa-regular fa-compass me-1"></i>
+                                {{ comparisonSummary.planning_count }} Planning (₱0)
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -173,8 +318,65 @@
                         </div>
                     </div>
                 </div>
+                <!-- Error Banner for Table -->
+                <div v-if="tableError" class="alert alert-danger border-0 rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 py-2 px-3 small" role="alert">
+                    <span><i class="fa-solid fa-circle-exclamation me-1"></i>{{ tableError }}</span>
+                    <button type="button" class="btn btn-danger btn-sm rounded-pill px-3" @click="loadBudgets">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Retry
+                    </button>
+                </div>
+
                 <div class="table-responsive rounded-3 overflow-hidden border border-secondary-subtle">
+                    <!-- Table Skeleton Loader -->
+                    <table
+                        v-if="isTableLoading"
+                        class="table table-sm align-middle mb-0"
+                        aria-busy="true"
+                        aria-label="Loading budget items"
+                    >
+                        <thead class="table-light text-uppercase small fw-bold">
+                            <tr>
+                                <th scope="col">Title</th>
+                                <th scope="col">Category</th>
+                                <th scope="col">Description</th>
+                                <th scope="col" class="text-end">Budget Amount</th>
+                                <th scope="col">Tag</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="placeholder-glow">
+                            <tr v-for="n in 5" :key="'bi-skel-' + n">
+                                <td>
+                                    <span class="placeholder col-8 rounded bg-secondary-subtle"></span>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="placeholder rounded-circle bg-secondary-subtle flex-shrink-0" style="width: 32px; height: 32px;"></span>
+                                        <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="placeholder col-9 rounded bg-secondary-subtle"></span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="placeholder col-6 rounded-pill bg-secondary-subtle py-2"></span>
+                                </td>
+                                <td>
+                                    <span class="placeholder col-7 rounded-pill bg-secondary-subtle"></span>
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <BTable
+                        v-else
                         :items="budgets"
                         :fields="fields"
                         :filter="filter"
@@ -185,6 +387,15 @@
                         striped
                         thead-class="table-light text-uppercase small fw-bold"
                     >
+                        <template #empty>
+                            <div class="text-center py-4 text-muted">
+                                <i class="fa-solid fa-folder-open mb-2 fs-4 opacity-50 d-block"></i>
+                                <span class="small fw-medium d-block mb-2">No budget items yet.</span>
+                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" @click="add()">
+                                    <i class="fa-solid fa-plus me-1"></i> Add Item
+                                </button>
+                            </div>
+                        </template>
 
                         <!-- Custom Cell Template for Item Name + Repeating Badge -->
                         <template #cell(item_name)="{ item }">
@@ -294,7 +505,7 @@
                             </div>
                         </template>
                     </BTable>
-                    <div class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
+                    <div v-if="!isTableLoading" class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
                         <p class="mb-0 text-muted small fw-medium">
                             Showing {{ Number(startRow).toLocaleString() }}–{{ Number(endRow).toLocaleString() }} 
                                 of {{ Number(budgets.length).toLocaleString() }} rows
@@ -699,7 +910,15 @@
     import DataTable from './Shared/DataTable.vue';
     import ModalForm from './Shared/ModalForm.vue';
     import {
-            Chart,Title,Tooltip,Legend,ArcElement,DoughnutController,LineController,LogarithmicScale,LineElement,BarElement,
+            Chart,
+            Title,
+            Tooltip,
+            Legend,
+            BarController,
+            BarElement,
+            CategoryScale,
+            LinearScale,
+            LogarithmicScale,
         } from "chart.js";
     import { ref } from 'vue';
     import { markRaw } from 'vue';
@@ -708,12 +927,11 @@
         Title,
         Tooltip,
         Legend,
-        ArcElement,
-        DoughnutController,
-        LineController,
-        LogarithmicScale,
-        LineElement,
-        BarElement
+        BarController,
+        BarElement,
+        CategoryScale,
+        LinearScale,
+        LogarithmicScale
     );
 
     export default {
@@ -722,6 +940,8 @@
             return {
                 isDetailLoading: true,
                 isChartLoading: true,
+                isTableLoading: true,
+                tableError: '',
                 activeAnimations: 0,
                 budgetId: this.$route.query.id || null,
                 module: 'budget-item',
@@ -737,11 +957,26 @@
                 errors: {},
                 formAlertError: '',
                 tags: [],
+                comparisonError: '',
+                comparisonSummary: {
+                    total_budget: 0,
+                    total_actual: 0,
+                    remaining: 0,
+                    used_pct: 0,
+                    over_budget_count: 0,
+                    on_track_count: 0,
+                    planning_count: 0,
+                    prev_budget_name: null,
+                    prev_total_budget: null,
+                    prev_total_actual: null,
+                },
                 totalBudget: 0,
                 animatedTotalBudget: 0,
                 totalActual: 0,
                 animatedTotalExpenses: 0,
-                lastMonthTotalBudget: 0,
+                chartFilter: 'all',
+                chartScaleType: 'linear', // Set Linear as default
+                chartInstance: null,
                 fields: [
                     { key: 'item_name', label: 'Title', sortable: true },
                     { key: 'category.name', label: 'Category', sortable: true },
@@ -790,8 +1025,6 @@
                 currentPage: ref(1),
                 rows: ref(0),
                 filter: ref(''),
-                chartScaleType: 'linear', // Set Linear as default
-                chartInstance: null,
             }
         },
         watch:{
@@ -825,48 +1058,90 @@
             endRow() {
                 return Math.min(this.currentPage * this.perPage, this.budgets.length)
             },
-            budgetTrend() {
-                // 1. Guard against active loading or animation states
-                if (this.isChartLoading || this.activeAnimations > 0) {
-                    return null;
+            filteredChartItems() {
+                if (this.chartFilter === 'over_budget') {
+                    return this.tags.filter((item) => Number(item.actual) > Number(item.amount));
                 }
+                if (this.chartFilter === 'highest_spend') {
+                    return [...this.tags].sort((a, b) => Number(b.actual) - Number(a.actual));
+                }
+                return this.tags;
+            },
+            utilizationBarClass() {
+                const used = Number(this.comparisonSummary.used_pct) || 0;
+                if (used > 100) return 'bg-danger';
+                if (used >= 85) return 'bg-warning';
+                return 'bg-success';
+            },
+            budgetTrend() {
+                const current = Number(this.comparisonSummary.total_budget) || 0;
+                const previous = this.comparisonSummary.prev_total_budget;
 
-                const current = Number(this.totalBudget) || 0;
-                const previous = Number(this.lastMonthTotalBudget) || 0;
-
-                // 2. Handle zero baseline gracefully without assuming a false +100% surge
-                if (previous === 0) {
-                    if (current === 0) {
-                        return {
-                            isPositive: true,
-                            iconClass: 'fa-solid fa-minus',
-                            text: '0% from last month'
-                        };
-                    }
-                    // If previous is truly 0 in database and current > 0, show "N/A" or new budget indicator
+                if (previous === null || previous === undefined) {
                     return {
-                        isPositive: true,
-                        iconClass: 'fa-solid fa-arrow-trend-up',
-                        text: 'New this month' // Prevents misleading "+100%" flash
+                        badgeClass: 'bg-light text-secondary border',
+                        iconClass: 'fa-solid fa-minus',
+                        text: 'No prior budget',
                     };
                 }
 
-                // 3. Standard percentage change calculation
-                const percentageChange = ((current - previous) / Math.abs(previous)) * 100;
-                const isPositive = percentageChange >= 0;
-                const formattedPercentage = Math.abs(percentageChange).toFixed(0);
+                if (Number(previous) === 0) {
+                    return {
+                        badgeClass: 'bg-info-subtle text-info-emphasis',
+                        iconClass: 'fa-solid fa-sparkles',
+                        text: current > 0 ? 'New budget vs ₱0 prior' : 'Same as prior',
+                    };
+                }
 
+                const pct = ((current - Number(previous)) / Math.abs(Number(previous))) * 100;
+                const isUp = pct >= 0;
                 return {
-                    isPositive: isPositive,
-                    iconClass: isPositive ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down',
-                    text: `${isPositive ? '+' : '-'}${formattedPercentage}% from last month`
+                    badgeClass: isUp ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary',
+                    iconClass: isUp ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down',
+                    text: `${isUp ? '+' : ''}${pct.toFixed(1)}% vs prior budget`,
+                };
+            },
+            expenseTrend() {
+                const current = Number(this.comparisonSummary.total_actual) || 0;
+                const previous = this.comparisonSummary.prev_total_actual;
+
+                if (previous === null || previous === undefined) {
+                    return {
+                        badgeClass: 'bg-light text-secondary border',
+                        iconClass: 'fa-solid fa-minus',
+                        text: 'No prior baseline',
+                    };
+                }
+
+                if (Number(previous) === 0) {
+                    return {
+                        badgeClass: 'bg-light text-secondary border',
+                        iconClass: 'fa-solid fa-minus',
+                        text: '₱0 spent in prior',
+                    };
+                }
+
+                const pct = ((current - Number(previous)) / Math.abs(Number(previous))) * 100;
+                const isUp = pct > 0;
+                return {
+                    badgeClass: isUp ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success',
+                    iconClass: isUp ? 'fa-solid fa-arrow-trend-up' : 'fa-solid fa-arrow-trend-down',
+                    text: `${pct > 0 ? '+' : ''}${pct.toFixed(1)}% vs prior`,
                 };
             },
         },
         methods: {
             async loadBudgets(){
-                let listUrl = '/budget-items/'+this.$route.query.id;
-                this.budgets = await this.fetchRecords({ url: listUrl });
+                this.isTableLoading = true;
+                this.tableError = '';
+                try {
+                    const response = await axios.get('/budget-items/' + this.$route.query.id);
+                    this.budgets = Array.isArray(response.data) ? response.data : [];
+                } catch (error) {
+                    this.tableError = error.response?.data?.message || 'Failed to load budget items. Please try again.';
+                } finally {
+                    this.isTableLoading = false;
+                }
             },
             resetSelection(){
                 this.selectedItem = {};
@@ -879,43 +1154,40 @@
             setCategoryOptions(){
                 this.categoryOptions = this.buildOptions(this.categories, "name", "id");
             },
-            fetchBudgetItemComparison(){
-                axios.get(`/budgets/comparison/${this.budgetId}`).then(response => {
-                    this.tags = response.data;
+            async fetchBudgetItemComparison() {
+                this.isChartLoading = true;
+                this.comparisonError = '';
+                try {
+                    const response = await axios.get(`/budgets/comparison/${this.budgetId}`);
+                    const payload = response.data || {};
+                    this.tags = Array.isArray(payload.items) ? payload.items : [];
+                    this.comparisonSummary = payload.summary || this.comparisonSummary;
 
-                    // Calculate Totals
-                    this.totalBudget = this.tags.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
-                    this.totalActual = this.tags.reduce((sum, item) => sum + (parseFloat(item.actual) || 0), 0);
+                    this.totalBudget = Number(this.comparisonSummary.total_budget) || 0;
+                    this.totalActual = Number(this.comparisonSummary.total_actual) || 0;
 
-                    this.getLastMonthBudget();
-                    
-                    const chartData = {
-                        labels: this.tags.map(item => item.item_name),
-                        budgetValues: this.tags.map(item => item.amount),
-                        actualValues: this.tags.map(item => item.actual || 0),
-                    };
-                    this.renderChart(chartData);
                     this.isChartLoading = false;
-                }).catch(error => {
-                    console.error('Error fetching tags:', error);
-                });
+                    await this.$nextTick();
+                    this.renderChart();
+                } catch (error) {
+                    this.comparisonError = error.response?.data?.message || 'Failed to load budget comparison data.';
+                    this.isChartLoading = false;
+                }
             },
-            getLastMonthBudget(){
-                this.fetchItem({
-                    url: `/budgets/last-month`,
-                    callback: (response) => {
-                        this.lastMonthTotalBudget = response.total_budget;
-                    }
-                })
+            async setChartFilter(filter) {
+                if (this.chartFilter === filter) return;
+                this.chartFilter = filter;
+                await this.$nextTick();
+                this.renderChart();
             },
             setChartScale(scaleType) {
                 if (this.chartScaleType === scaleType) return;
-                
+
                 this.chartScaleType = scaleType;
 
                 if (this.chartInstance) {
                     this.chartInstance.options.scales.y.type = scaleType;
-                    
+
                     this.chartInstance.options.scales.y.ticks.callback = (value) => {
                         if (scaleType === 'logarithmic') {
                             if (value === 0) return '₱0';
@@ -930,80 +1202,98 @@
                     this.chartInstance.update();
                 }
             },
-            renderChart(data) {
+            renderChart() {
                 const canvas = document.getElementById('budgetChart');
                 if (!canvas) return;
 
-                const ctx = canvas.getContext('2d');
-
                 if (this.chartInstance) {
                     this.chartInstance.destroy();
+                    this.chartInstance = null;
                 }
 
-                // Wrap the Chart instance with markRaw
+                const visibleItems = this.filteredChartItems;
+                if (!visibleItems.length) return;
+
+                const labels = visibleItems.map((item) => item.item_name);
+                const budgetValues = visibleItems.map((item) => Number(item.amount) || 0);
+                const actualValues = visibleItems.map((item) => Number(item.actual) || 0);
+                const pesoFormatter = this.formatPeso;
+
+                const ctx = canvas.getContext('2d');
+
                 this.chartInstance = markRaw(new Chart(ctx, {
                     type: 'bar',
                     data: {
-                        labels: data.labels,
+                        labels,
                         datasets: [
                             {
-                                label: 'Budget',
-                                data: data.budgetValues,
+                                label: 'Budgeted',
+                                data: budgetValues,
                                 backgroundColor: '#e9ecef',
-                                borderColor: '#ced4da',
+                                borderColor: '#cbd5e1',
                                 borderWidth: 1,
                                 borderRadius: 6,
                                 barPercentage: 0.8,
-                                minBarLength: 6,
+                                minBarLength: 4,
                             },
                             {
                                 label: 'Actual',
-                                data: data.actualValues,
+                                data: actualValues,
                                 backgroundColor: (context) => {
                                     const index = context.dataIndex;
-                                    const budget = parseFloat(data.budgetValues[index]) || 0;
-                                    const actual = parseFloat(data.actualValues[index]) || 0;
-                                    return actual > budget ? 'rgba(248, 215, 218, 0.85)' : 'rgba(207, 226, 255, 0.85)';
+                                    return actualValues[index] > budgetValues[index]
+                                        ? 'rgba(220, 53, 69, 0.8)'
+                                        : 'rgba(13, 110, 253, 0.78)';
                                 },
                                 borderColor: (context) => {
                                     const index = context.dataIndex;
-                                    const budget = parseFloat(data.budgetValues[index]) || 0;
-                                    const actual = parseFloat(data.actualValues[index]) || 0;
-                                    return actual > budget ? '#f5c2c7' : '#9ec5fe';
+                                    return actualValues[index] > budgetValues[index] ? '#dc3545' : '#0d6efd';
                                 },
                                 borderWidth: 1,
                                 borderRadius: 6,
                                 barPercentage: 0.8,
-                                minBarLength: 6,
-                            }
-                        ]
+                                minBarLength: 4,
+                            },
+                        ],
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
                         animation: {
-                            duration: 600,
-                            easing: 'easeOutQuart'
+                            duration: 500,
+                            easing: 'easeOutQuart',
                         },
                         plugins: {
                             legend: {
                                 position: 'bottom',
-                                labels: { usePointStyle: true, padding: 20 }
+                                labels: { usePointStyle: true, padding: 18 },
                             },
                             tooltip: {
                                 backgroundColor: '#0f172a',
                                 titleColor: '#ffffff',
                                 bodyColor: '#f8fafc',
-                                padding: 10,
+                                padding: 12,
                                 cornerRadius: 8,
-                                displayColors: false,
                                 callbacks: {
                                     label: (context) => {
-                                        let val = context.parsed.y || 0;
-                                        return `${context.dataset.label}: ₱${val.toLocaleString()}`;
-                                    }
-                                }
-                            }
+                                        const val = Number(context.parsed.y) || 0;
+                                        return ` ${context.dataset.label}: ${pesoFormatter(val)}`;
+                                    },
+                                    afterBody: (contexts) => {
+                                        if (!contexts.length) return '';
+                                        const idx = contexts[0].dataIndex;
+                                        const item = visibleItems[idx];
+                                        if (!item) return '';
+                                        const diff = Number(item.remaining) || 0;
+                                        const tag = diff >= 0 ? 'under budget' : 'over budget';
+                                        return `Variance: ${pesoFormatter(Math.abs(diff))} ${tag}`;
+                                    },
+                                },
+                            },
                         },
                         scales: {
                             x: {
@@ -1011,14 +1301,15 @@
                                 ticks: {
                                     maxRotation: 25,
                                     minRotation: 0,
-                                    callback: function(val) {
-                                        let label = this.getLabelForValue(val);
+                                    callback: function (val) {
+                                        const label = this.getLabelForValue(val);
                                         return label.length > 15 ? label.substring(0, 12) + '...' : label;
-                                    }
-                                }
+                                    },
+                                },
                             },
                             y: {
                                 type: this.chartScaleType,
+                                beginAtZero: this.chartScaleType === 'linear',
                                 grid: { color: '#f1f5f9' },
                                 ticks: {
                                     color: '#64748b',
@@ -1030,12 +1321,12 @@
                                             }
                                             return null;
                                         }
-                                        return '₱' + value.toLocaleString();
-                                    }
-                                }
-                            }
-                        }
-                    }
+                                        return pesoFormatter(value);
+                                    },
+                                },
+                            },
+                        },
+                    },
                 }));
             },
             animateCount(key, start, end, duration = 1000) {
@@ -1377,6 +1668,12 @@
             updateDescription() {
                 this.form.description = this.$refs.wysiwygEditor.innerHTML;
             },
+        },
+        beforeUnmount() {
+            if (this.chartInstance) {
+                this.chartInstance.destroy();
+                this.chartInstance = null;
+            }
         },
         async mounted(){
             this.budget = await this.fetchItem({ url: '/api/budgets/'+this.$route.query.id });

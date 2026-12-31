@@ -159,4 +159,80 @@ class DashboardAnalyticsTest extends TestCase
             ->assertJsonPath('total_spent', 7000)
             ->assertJsonPath('remaining_budget', -1000);
     }
+
+    public function test_budget_item_comparison_returns_summary_health_counts_and_prior_budget_baseline(): void
+    {
+        $user = User::factory()->create();
+        $food = Category::create(['user_id' => $user->id, 'type' => 2, 'name' => 'Food']);
+
+        $janBudget = Budget::create([
+            'user_id' => $user->id,
+            'budget_name' => 'Jan 2026',
+            'start_date' => '2026-01-01',
+            'end_date' => '2026-01-31',
+        ]);
+        $janFood = BudgetItem::create([
+            'budget_id' => $janBudget->id,
+            'item_name' => 'Jan Food',
+            'category_id' => $food->id,
+            'amount' => 4000,
+        ]);
+        Transaction::create([
+            'user_id' => $user->id,
+            'type' => 2,
+            'amount' => 3000,
+            'date' => '2026-01-12',
+            'category_id' => $food->id,
+            'budget_id' => $janBudget->id,
+            'budget_item_id' => $janFood->id,
+        ]);
+
+        $febBudget = Budget::create([
+            'user_id' => $user->id,
+            'budget_name' => 'Feb 2026',
+            'start_date' => '2026-02-01',
+            'end_date' => '2026-02-28',
+        ]);
+        $overItem = BudgetItem::create([
+            'budget_id' => $febBudget->id,
+            'item_name' => 'Groceries',
+            'category_id' => $food->id,
+            'amount' => 3000,
+        ]);
+        BudgetItem::create([
+            'budget_id' => $febBudget->id,
+            'item_name' => 'Dining Out',
+            'category_id' => $food->id,
+            'amount' => 2000,
+        ]);
+        BudgetItem::create([
+            'budget_id' => $febBudget->id,
+            'item_name' => 'Buffer Idea',
+            'category_id' => $food->id,
+            'amount' => 0,
+        ]);
+
+        Transaction::create([
+            'user_id' => $user->id,
+            'type' => 2,
+            'amount' => 3500,
+            'date' => '2026-02-10',
+            'category_id' => $food->id,
+            'budget_id' => $febBudget->id,
+            'budget_item_id' => $overItem->id,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson("/budgets/comparison/{$febBudget->id}")
+            ->assertOk()
+            ->assertJsonPath('summary.total_budget', 5000)
+            ->assertJsonPath('summary.total_actual', 3500)
+            ->assertJsonPath('summary.remaining', 1500)
+            ->assertJsonPath('summary.over_budget_count', 1)
+            ->assertJsonPath('summary.on_track_count', 1)
+            ->assertJsonPath('summary.planning_count', 1)
+            ->assertJsonPath('summary.prev_budget_name', 'Jan 2026')
+            ->assertJsonPath('summary.prev_total_budget', 4000)
+            ->assertJsonPath('summary.prev_total_actual', 3000);
+    }
 }
