@@ -344,130 +344,180 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="table-responsive rounded-3 overflow-hidden border border-secondary-subtle">
-                            <BTable
-                                :items="filteredTransactions"
-                                :fields="fields"
-                                :per-page="perPage"
-                                :current-page="currentPage"
-                                :busy="isTableLoading"
-                                show-empty
-                                empty-text="No transactions match the selected filters."
-                                striped
-                                small
-                                hover
-                                class="align-middle border-top"
-                                thead-class="table-light text-uppercase small fw-bold"
-                            >
-                                <template #table-busy>
-                                    <div class="text-center text-primary my-4 py-3">
-                                        <!-- Standard HTML Bootstrap Spinner fallback -->
-                                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                                        <span class="fw-medium text-secondary">Loading transactions...</span>
-                                    </div>
-                                </template>
-                                <template #cell(type)="row">
-                                    <span v-if="row.item.type == 1" class="badge rounded-pill bg-success-subtle text-success px-3">
-                                    <i class="fa-solid fa-circle-arrow-down me-1"></i> Income
-                                    </span>
-                                    <span v-else class="badge rounded-pill bg-danger-subtle text-danger px-3">
-                                    <i class="fa-solid fa-circle-arrow-up me-1"></i> Expense
-                                    </span>
-                                </template>
+                        <div class="rounded-3 overflow-hidden border border-secondary-subtle">
+                            <div class="table-responsive">
+                                <!-- Table Skeleton Loader -->
+                                <table
+                                    v-if="isTableLoading"
+                                    class="table table-sm align-middle mb-0"
+                                    aria-busy="true"
+                                    aria-label="Loading transactions"
+                                >
+                                    <thead class="table-light text-uppercase small fw-bold">
+                                        <tr>
+                                            <th scope="col">Type</th>
+                                            <th scope="col">Date</th>
+                                            <th scope="col">Description</th>
+                                            <th scope="col" class="text-end">Amount</th>
+                                            <th scope="col">Category</th>
+                                            <th scope="col">Budget Source</th>
+                                            <th scope="col">Tag</th>
+                                            <th scope="col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="placeholder-glow">
+                                        <tr v-for="n in 5" :key="'tx-skel-' + n">
+                                            <td class="py-2">
+                                                <span class="placeholder col-9 rounded-pill bg-secondary-subtle py-1"></span>
+                                            </td>
+                                            <td class="py-2">
+                                                <span class="placeholder col-8 rounded bg-secondary-subtle"></span>
+                                            </td>
+                                            <td class="py-2">
+                                                <span class="placeholder col-10 rounded bg-secondary-subtle"></span>
+                                            </td>
+                                            <td class="text-end py-2">
+                                                <span class="placeholder col-8 rounded bg-secondary-subtle py-2"></span>
+                                            </td>
+                                            <td class="py-2">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="placeholder rounded-circle bg-secondary-subtle flex-shrink-0" style="width: 32px; height: 32px;"></span>
+                                                    <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
+                                                </div>
+                                            </td>
+                                            <td class="py-2">
+                                                <span class="placeholder col-9 rounded-pill bg-secondary-subtle py-1"></span>
+                                            </td>
+                                            <td class="py-2">
+                                                <span class="placeholder col-8 rounded-pill bg-secondary-subtle py-1"></span>
+                                            </td>
+                                            <td class="py-2">
+                                                <div class="d-flex gap-1">
+                                                    <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                                    <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
 
-                                <!-- Category Name -->
-                                <template #cell(category.name)="row">
-                                    <div class="d-flex align-items-center" v-if="row.item.category">
-                                        <!-- Dynamic Category Icon Circle -->
-                                        <div 
-                                            class="category-icon-sm me-2 d-flex align-items-center justify-content-center rounded-circle text-white shadow-sm flex-shrink-0"
-                                            :style="{ 
-                                                backgroundColor: row.item.category.color || '#6c757d', 
-                                                width: '32px', 
-                                                height: '32px' 
-                                            }"
-                                        >
-                                            <i :class="row.item.category.icon || 'fa-solid fa-tag'" class="small"></i>
+                                <BTable
+                                    v-else
+                                    :items="filteredTransactions"
+                                    :fields="fields"
+                                    :per-page="perPage"
+                                    :current-page="currentPage"
+                                    show-empty
+                                    empty-text="No transactions match the selected filters."
+                                    striped
+                                    small
+                                    hover
+                                    class="align-middle border-top mb-0"
+                                    thead-class="table-light text-uppercase small fw-bold"
+                                >
+                                    <template #cell(type)="row">
+                                        <span v-if="row.item.type == 1" class="badge rounded-pill bg-success-subtle text-success px-3">
+                                        <i class="fa-solid fa-circle-arrow-down me-1"></i> Income
+                                        </span>
+                                        <span v-else class="badge rounded-pill bg-danger-subtle text-danger px-3">
+                                        <i class="fa-solid fa-circle-arrow-up me-1"></i> Expense
+                                        </span>
+                                    </template>
+
+                                    <!-- Category Name -->
+                                    <template #cell(category.name)="row">
+                                        <div class="d-flex align-items-center" v-if="row.item.category">
+                                            <!-- Dynamic Category Icon Circle -->
+                                            <div 
+                                                class="category-icon-sm me-2 d-flex align-items-center justify-content-center rounded-circle text-white shadow-sm flex-shrink-0"
+                                                :style="{ 
+                                                    backgroundColor: row.item.category.color || '#6c757d', 
+                                                    width: '32px', 
+                                                    height: '32px' 
+                                                }"
+                                            >
+                                                <i :class="row.item.category.icon || 'fa-solid fa-tag'" class="small"></i>
+                                            </div>
+                                            
+                                            <!-- Category Name -->
+                                            <span class="fw-medium text-dark">{{ row.item.category.name }}</span>
                                         </div>
-                                        
-                                        <!-- Category Name -->
-                                        <span class="fw-medium text-dark">{{ row.item.category.name }}</span>
-                                    </div>
 
-                                    <!-- Fallback if Transaction has no assigned category -->
-                                    <span v-else class="text-muted fst-italic">Uncategorized</span>
-                                </template>
-
-                                <!-- Budget Source -->
-                                <template #cell(budget.budget_name)="row">
-                                    <!-- Income Transaction (No budget allocation applies) -->
-                                    <template v-if="row.item.type === 1 || row.item.category?.type === 1">
-                                        <span class="badge rounded-pill px-3 py-1 fw-medium bg-success-subtle text-success border border-success-subtle">
-                                            <i class="fa-solid fa-hand-holding-dollar me-1"></i>
-                                            Income Source
-                                        </span>
+                                        <!-- Fallback if Transaction has no assigned category -->
+                                        <span v-else class="text-muted fst-italic">Uncategorized</span>
                                     </template>
 
-                                    <!-- Expense Transaction (Budget validation & display) -->
-                                    <template v-else>
+                                    <!-- Budget Source -->
+                                    <template #cell(budget.budget_name)="row">
+                                        <!-- Income Transaction (No budget allocation applies) -->
+                                        <template v-if="row.item.type === 1 || row.item.category?.type === 1">
+                                            <span class="badge rounded-pill px-3 py-1 fw-medium bg-success-subtle text-success border border-success-subtle">
+                                                <i class="fa-solid fa-hand-holding-dollar me-1"></i>
+                                                Income Source
+                                            </span>
+                                        </template>
+
+                                        <!-- Expense Transaction (Budget validation & display) -->
+                                        <template v-else>
+                                            <span :class="[
+                                                'badge rounded-pill px-3 py-1 fw-medium',
+                                                row.item.budget 
+                                                    ? 'bg-primary-subtle text-primary border border-primary-subtle' 
+                                                    : 'bg-light text-muted border'
+                                            ]">
+                                                <i class="fa-solid" :class="row.item.budget ? 'fa-wallet me-1' : 'fa-circle-question me-1'"></i>
+                                                {{ row.item.budget ? row.item.budget.budget_name : 'Unallocated' }}
+                                            </span>
+                                        </template>
+                                    </template>
+
+                                    <template #cell(budget_item.tag)="row">
                                         <span :class="[
-                                            'badge rounded-pill px-3 py-1 fw-medium',
-                                            row.item.budget 
-                                                ? 'bg-primary-subtle text-primary border border-primary-subtle' 
-                                                : 'bg-light text-muted border'
+                                            'badge rounded-pill px-3 py-1 fw-normal',
+                                            row.item.budget_item ? 'bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fst-italic' : 'text-muted small opacity-50'
                                         ]">
-                                            <i class="fa-solid" :class="row.item.budget ? 'fa-wallet me-1' : 'fa-circle-question me-1'"></i>
-                                            {{ row.item.budget ? row.item.budget.budget_name : 'Unallocated' }}
+                                            {{ row.item.budget_item ? '#' + row.item.budget_item.tag : '—' }}
                                         </span>
                                     </template>
-                                </template>
 
-                                <template #cell(budget_item.tag)="row">
-                                    <span :class="[
-                                        'badge rounded-pill px-3 py-1 fw-normal',
-                                        row.item.budget_item ? 'bg-secondary-subtle text-secondary border border-secondary-subtle font-monospace fst-italic' : 'text-muted small opacity-50'
-                                    ]">
-                                        {{ row.item.budget_item ? '#' + row.item.budget_item.tag : '—' }}
-                                    </span>
-                                </template>
-
-                                <template #cell(amount)="row">
-                                    <div 
-                                        class="px-2 py-1 rounded fw-semibold text-end font-monospace"
-                                        :class="row.item.type === 1 ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'"
-                                    >
-                                        <span :class="row.item.type == 1 ? 'text-success' : 'text-danger'" class="font-monospace fw-semibold">
-                                            {{ row.item.type == 1 ? '+' : '-' }}{{ formatPeso(row.item.amount) }}
-                                        </span>
-                                    </div>
-                                </template>
-
-                                <template #cell(actions)="row">
-                                    <div class="d-flex gap-1">
-                                        <BButton 
-                                            size="sm" 
-                                            variant="light" 
-                                            class="btn-icon rounded-circle bg-warning-subtle border-warning-subtle text-warning-emphasis shadow-sm px-2 py-1" 
-                                            @click="fetchTransaction(row.item.id)"
-                                            title="Edit Transaction"
+                                    <template #cell(amount)="row">
+                                        <div 
+                                            class="px-2 py-1 rounded fw-semibold text-end font-monospace"
+                                            :class="row.item.type === 1 ? 'bg-success-subtle text-success-emphasis' : 'bg-danger-subtle text-danger-emphasis'"
                                         >
-                                            <i class="fa-solid fa-pen-to-square small"></i>
-                                        </BButton>
+                                            <span :class="row.item.type == 1 ? 'text-success' : 'text-danger'" class="font-monospace fw-semibold">
+                                                {{ row.item.type == 1 ? '+' : '-' }}{{ formatPeso(row.item.amount) }}
+                                            </span>
+                                        </div>
+                                    </template>
 
-                                        <BButton 
-                                            size="sm" 
-                                            variant="danger" 
-                                            class="btn-icon rounded-circle bg-danger-subtle border-danger-subtle text-danger-emphasis shadow-sm px-2 py-1" 
-                                            @click="deleteTransaction(row.item.id)"
-                                            title="Delete Transaction"
-                                        >
-                                            <i class="fa-solid fa-trash small"></i>
-                                        </BButton>
-                                    </div>
-                                </template>
-                            </BTable>
+                                    <template #cell(actions)="row">
+                                        <div class="d-flex gap-1">
+                                            <BButton 
+                                                size="sm" 
+                                                variant="light" 
+                                                class="btn-icon rounded-circle bg-warning-subtle border-warning-subtle text-warning-emphasis shadow-sm px-2 py-1" 
+                                                @click="fetchTransaction(row.item.id)"
+                                                title="Edit Transaction"
+                                            >
+                                                <i class="fa-solid fa-pen-to-square small"></i>
+                                            </BButton>
 
-                            <div class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
+                                            <BButton 
+                                                size="sm" 
+                                                variant="danger" 
+                                                class="btn-icon rounded-circle bg-danger-subtle border-danger-subtle text-danger-emphasis shadow-sm px-2 py-1" 
+                                                @click="deleteTransaction(row.item.id)"
+                                                title="Delete Transaction"
+                                            >
+                                                <i class="fa-solid fa-trash small"></i>
+                                            </BButton>
+                                        </div>
+                                    </template>
+                                </BTable>
+                            </div>
+
+                            <div v-if="!isTableLoading" class="d-flex justify-content-between align-items-center border-top mb-0 py-3 px-3 bg-light-subtle">
                                 <p class="mb-0 text-muted small fw-medium">
                                     Showing {{ Number(startRow).toLocaleString() }}–{{ Number(endRow).toLocaleString() }} 
                                         of {{ Number(filteredTransactions.length).toLocaleString() }} rows

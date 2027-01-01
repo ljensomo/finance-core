@@ -326,186 +326,208 @@
                     </button>
                 </div>
 
-                <div class="table-responsive rounded-3 overflow-hidden border border-secondary-subtle">
-                    <!-- Table Skeleton Loader -->
-                    <table
-                        v-if="isTableLoading"
-                        class="table table-sm align-middle mb-0"
-                        aria-busy="true"
-                        aria-label="Loading budget items"
-                    >
-                        <thead class="table-light text-uppercase small fw-bold">
-                            <tr>
-                                <th scope="col">Title</th>
-                                <th scope="col">Category</th>
-                                <th scope="col">Description</th>
-                                <th scope="col" class="text-end">Budget Amount</th>
-                                <th scope="col">Tag</th>
-                                <th scope="col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="placeholder-glow">
-                            <tr v-for="n in 5" :key="'bi-skel-' + n">
-                                <td>
-                                    <span class="placeholder col-8 rounded bg-secondary-subtle"></span>
-                                </td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <span class="placeholder rounded-circle bg-secondary-subtle flex-shrink-0" style="width: 32px; height: 32px;"></span>
-                                        <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="placeholder col-9 rounded bg-secondary-subtle"></span>
-                                </td>
-                                <td class="text-end">
-                                    <span class="placeholder col-6 rounded-pill bg-secondary-subtle py-2"></span>
-                                </td>
-                                <td>
-                                    <span class="placeholder col-7 rounded-pill bg-secondary-subtle"></span>
-                                </td>
-                                <td>
-                                    <div class="d-flex gap-1">
-                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
-                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
-                                        <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="rounded-3 overflow-hidden border border-secondary-subtle">
+                    <div class="table-responsive">
+                        <!-- Table Skeleton Loader -->
+                        <table
+                            v-if="isTableLoading"
+                            class="table table-sm align-middle mb-0"
+                            aria-busy="true"
+                            aria-label="Loading budget items"
+                        >
+                            <thead class="table-light text-uppercase small fw-bold">
+                                <tr>
+                                    <th scope="col" class="ps-3">Title</th>
+                                    <th scope="col">Category</th>
+                                    <th scope="col">Description</th>
+                                    <th scope="col" class="text-end text-nowrap">Budget Amount</th>
+                                    <th scope="col" class="text-nowrap">Tag</th>
+                                    <th scope="col" class="text-end pe-3 text-nowrap">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="placeholder-glow">
+                                <tr v-for="n in 5" :key="'bi-skel-' + n">
+                                    <td class="ps-3 py-2">
+                                        <span class="placeholder col-8 rounded bg-secondary-subtle"></span>
+                                    </td>
+                                    <td class="py-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="placeholder rounded-circle bg-secondary-subtle flex-shrink-0" style="width: 30px; height: 30px;"></span>
+                                            <span class="placeholder col-6 rounded bg-secondary-subtle"></span>
+                                        </div>
+                                    </td>
+                                    <td class="py-2">
+                                        <div class="d-flex align-items-center gap-2 description-cell">
+                                            <span class="placeholder col-8 rounded bg-secondary-subtle"></span>
+                                            <span class="placeholder col-3 rounded-pill bg-secondary-subtle"></span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end py-2">
+                                        <span class="placeholder col-6 rounded-pill bg-secondary-subtle py-2"></span>
+                                    </td>
+                                    <td class="py-2">
+                                        <span class="placeholder col-7 rounded-pill bg-secondary-subtle"></span>
+                                    </td>
+                                    <td class="text-end pe-3 py-2">
+                                        <div class="d-inline-flex gap-1">
+                                            <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                            <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                            <span class="placeholder rounded-circle bg-secondary-subtle" style="width: 28px; height: 28px;"></span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
 
-                    <BTable
-                        v-else
-                        :items="budgets"
-                        :fields="fields"
-                        :filter="filter"
-                        show-empty
-                        hover
-                        small
-                        class="align-middle border-top"
-                        striped
-                        thead-class="table-light text-uppercase small fw-bold"
-                    >
-                        <template #empty>
-                            <div class="text-center py-4 text-muted">
-                                <i class="fa-solid fa-folder-open mb-2 fs-4 opacity-50 d-block"></i>
-                                <span class="small fw-medium d-block mb-2">No budget items yet.</span>
-                                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" @click="add()">
-                                    <i class="fa-solid fa-plus me-1"></i> Add Item
-                                </button>
-                            </div>
-                        </template>
-
-                        <!-- Custom Cell Template for Item Name + Repeating Badge -->
-                        <template #cell(item_name)="{ item }">
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                <span class="fw-semibold text-dark">{{ item.item_name }}</span>
-                                <span
-                                    v-if="item.is_recurring"
-                                    class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill d-inline-flex align-items-center gap-1"
-                                    style="font-size: 0.7rem;"
-                                    :title="formatRecurrenceLabel(item)"
-                                >
-                                    <i class="fa-solid fa-repeat"></i>
-                                    <span>{{ formatFrequencyShort(item.recurrence_frequency) }}</span>
-                                </span>
-                            </div>
-                        </template>
-
-                        <!-- Custom Cell Template for Budget Amount -->
-                        <template #cell(amount)="{ item }">
-                            <div
-                                class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill fw-semibold text-end font-monospace"
-                                :class="Number(item.amount ?? 0) === 0
-                                    ? 'bg-secondary-subtle text-secondary border border-secondary-subtle'
-                                    : 'bg-primary bg-opacity-10 text-primary'"
-                            >
-                                <span>{{ formatPeso(item.amount ?? 0) }}</span>
-                                <span v-if="Number(item.amount ?? 0) === 0" class="badge bg-white text-secondary border rounded-pill ms-1" style="font-size: 0.65rem;">
-                                    Planning
-                                </span>
-                            </div>
-                        </template>
-
-                        <!-- Category Name -->
-                        <template #cell(category.name)="row">
-                            <div class="d-flex align-items-center" v-if="row.item.category">
-                                <!-- Dynamic Category Icon Circle -->
-                                <div 
-                                    class="category-icon-sm me-2 d-flex align-items-center justify-content-center rounded-circle text-white shadow-sm flex-shrink-0"
-                                    :style="{ 
-                                        backgroundColor: row.item.category.color || '#6c757d', 
-                                        width: '32px', 
-                                        height: '32px' 
-                                    }"
-                                >
-                                    <i :class="row.item.category.icon || 'fa-solid fa-tag'" class="small"></i>
+                        <BTable
+                            v-else
+                            :items="budgets"
+                            :fields="fields"
+                            :filter="filter"
+                            show-empty
+                            hover
+                            small
+                            class="align-middle border-top mb-0 budget-items-table"
+                            striped
+                            thead-class="table-light text-uppercase small fw-bold"
+                        >
+                            <template #empty>
+                                <div class="text-center py-4 text-muted">
+                                    <i class="fa-solid fa-folder-open mb-2 fs-4 opacity-50 d-block"></i>
+                                    <span class="small fw-medium d-block mb-2">No budget items yet.</span>
+                                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" @click="add()">
+                                        <i class="fa-solid fa-plus me-1"></i> Add Item
+                                    </button>
                                 </div>
-                                
-                                <!-- Category Name -->
-                                <span class="fw-medium text-dark">{{ row.item.category.name }}</span>
-                            </div>
+                            </template>
 
-                            <!-- Fallback if Transaction has no assigned category -->
-                            <span v-else class="text-muted fst-italic">Uncategorized</span>
-                        </template>                        
+                            <!-- Custom Cell Template for Item Name + Repeating Badge -->
+                            <template #cell(item_name)="{ item }">
+                                <div class="d-flex flex-wrap align-items-center gap-2 py-1">
+                                    <span class="fw-semibold text-dark">{{ item.item_name }}</span>
+                                    <span
+                                        v-if="item.is_recurring"
+                                        class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill d-inline-flex align-items-center gap-1"
+                                        style="font-size: 0.7rem;"
+                                        :title="formatRecurrenceLabel(item)"
+                                    >
+                                        <i class="fa-solid fa-repeat"></i>
+                                        <span>{{ formatFrequencyShort(item.recurrence_frequency) }}</span>
+                                    </span>
+                                </div>
+                            </template>
 
-                        <!-- Custom Cell Template for Tag -->
-                        <template #cell(tag)="{ value }">
-                            <span 
-                                v-if="value" 
-                                class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fw-medium font-monospace px-2.5 py-1"
-                            >
-                                <i class="fa-solid fa-hashtag me-1 opacity-75"></i>{{ value }}
-                            </span>
-                            <span v-else class="text-muted opacity-50 small">&mdash;</span>
-                        </template>
-
-                        <!-- Custom Cell Template for Description -->
-                        <template #cell(description)="{ value }">
-                            <div v-if="value" class="description-content text-muted" v-html="value"></div>
-                            <span v-else class="text-muted fst-italic small">No description provided</span>
-                        </template>
-
-                        <template #cell(actions)="row">
-                            <div class="d-flex gap-1">
-                                <BButton 
-                                    size="sm" 
-                                    variant="light" 
-                                    class="btn-icon rounded-circle shadow-sm px-2 py-1"
-                                    :class="row.item.is_recurring
-                                        ? 'bg-info-subtle border-info-subtle text-info-emphasis'
-                                        : 'bg-light border-secondary-subtle text-secondary'"
-                                    @click="toggleItemRecurring(row.item)"
-                                    :title="row.item.is_recurring ? 'Stop Repeating' : 'Make Repeating'"
+                            <!-- Custom Cell Template for Budget Amount -->
+                            <template #cell(amount)="{ item }">
+                                <div
+                                    class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill fw-semibold text-end font-monospace text-nowrap"
+                                    :class="Number(item.amount ?? 0) === 0
+                                        ? 'bg-secondary-subtle text-secondary border border-secondary-subtle'
+                                        : 'bg-primary bg-opacity-10 text-primary'"
                                 >
-                                    <i class="fa-solid fa-repeat small"></i>
-                                </BButton>
+                                    <span>{{ formatPeso(item.amount ?? 0) }}</span>
+                                    <span v-if="Number(item.amount ?? 0) === 0" class="badge bg-white text-secondary border rounded-pill ms-1" style="font-size: 0.65rem;">
+                                        Planning
+                                    </span>
+                                </div>
+                            </template>
 
-                                <BButton 
-                                    size="sm" 
-                                    variant="light" 
-                                    class="btn-icon rounded-circle bg-warning-subtle border-warning-subtle text-warning-emphasis shadow-sm px-2 py-1" 
-                                    @click="edit(row.item.id)"
-                                    title="Edit Item"
-                                >
-                                    <i class="fa-solid fa-pen-to-square small"></i>
-                                </BButton>
+                            <!-- Category Name -->
+                            <template #cell(category.name)="row">
+                                <div class="d-flex align-items-center text-nowrap" v-if="row.item.category">
+                                    <!-- Dynamic Category Icon Circle -->
+                                    <div 
+                                        class="category-icon-sm me-2 d-flex align-items-center justify-content-center rounded-circle text-white shadow-sm flex-shrink-0"
+                                        :style="{ 
+                                            backgroundColor: row.item.category.color || '#6c757d', 
+                                            width: '30px', 
+                                            height: '30px' 
+                                        }"
+                                    >
+                                        <i :class="row.item.category.icon || 'fa-solid fa-tag'" class="small"></i>
+                                    </div>
+                                    
+                                    <!-- Category Name -->
+                                    <span class="fw-medium text-dark">{{ row.item.category.name }}</span>
+                                </div>
 
-                                <BButton 
-                                    size="sm" 
-                                    variant="danger" 
-                                    class="btn-icon rounded-circle bg-danger-subtle border-danger-subtle text-danger-emphasis shadow-sm px-2 py-1" 
-                                    @click="remove(row.item.id)"
-                                    title="Delete Item"
+                                <!-- Fallback if Transaction has no assigned category -->
+                                <span v-else class="text-muted fst-italic">Uncategorized</span>
+                            </template>                        
+
+                            <!-- Custom Cell Template for Tag -->
+                            <template #cell(tag)="{ value }">
+                                <span 
+                                    v-if="value" 
+                                    class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fw-medium font-monospace px-2.5 py-1"
                                 >
-                                    <i class="fa-solid fa-trash small"></i>
-                                </BButton>
-                            </div>
-                        </template>
-                    </BTable>
-                    <div v-if="!isTableLoading" class="d-flex justify-content-between align-items-center mb-0 py-3 px-3">
+                                    <i class="fa-solid fa-hashtag me-1 opacity-75"></i>{{ value }}
+                                </span>
+                                <span v-else class="text-muted opacity-50 small">&mdash;</span>
+                            </template>
+
+                            <!-- Custom Cell Template for Description (Compact Preview + Offcanvas Trigger) -->
+                            <template #cell(description)="{ item }">
+                                <div v-if="getItemDescriptionPreview(item)" class="d-flex align-items-center gap-2 description-cell">
+                                    <span
+                                        class="description-preview text-muted small text-truncate"
+                                        :title="getItemDescriptionPreview(item)"
+                                    >
+                                        {{ getItemDescriptionPreview(item) }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-light border border-secondary-subtle text-primary rounded-pill px-2 py-0 flex-shrink-0 d-inline-flex align-items-center gap-1 description-view-btn"
+                                        @click="openDescriptionCanvas(item)"
+                                        title="View full description"
+                                        aria-label="View full description"
+                                    >
+                                        <i class="fa-regular fa-file-lines" style="font-size: 0.72rem;"></i>
+                                        <span class="fw-semibold" style="font-size: 0.72rem;">View</span>
+                                    </button>
+                                </div>
+                                <span v-else class="text-muted fst-italic small opacity-75">No description</span>
+                            </template>
+
+                            <template #cell(actions)="row">
+                                <div class="d-inline-flex gap-1">
+                                    <BButton 
+                                        size="sm" 
+                                        variant="light" 
+                                        class="btn-icon rounded-circle shadow-sm px-2 py-1"
+                                        :class="row.item.is_recurring
+                                            ? 'bg-info-subtle border-info-subtle text-info-emphasis'
+                                            : 'bg-light border-secondary-subtle text-secondary'"
+                                        @click="toggleItemRecurring(row.item)"
+                                        :title="row.item.is_recurring ? 'Stop Repeating' : 'Make Repeating'"
+                                    >
+                                        <i class="fa-solid fa-repeat small"></i>
+                                    </BButton>
+
+                                    <BButton 
+                                        size="sm" 
+                                        variant="light" 
+                                        class="btn-icon rounded-circle bg-warning-subtle border-warning-subtle text-warning-emphasis shadow-sm px-2 py-1" 
+                                        @click="edit(row.item.id)"
+                                        title="Edit Item"
+                                    >
+                                        <i class="fa-solid fa-pen-to-square small"></i>
+                                    </BButton>
+
+                                    <BButton 
+                                        size="sm" 
+                                        variant="danger" 
+                                        class="btn-icon rounded-circle bg-danger-subtle border-danger-subtle text-danger-emphasis shadow-sm px-2 py-1" 
+                                        @click="remove(row.item.id)"
+                                        title="Delete Item"
+                                    >
+                                        <i class="fa-solid fa-trash small"></i>
+                                    </BButton>
+                                </div>
+                            </template>
+                        </BTable>
+                    </div>
+                    <div v-if="!isTableLoading" class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top mb-0 py-3 px-3 bg-light-subtle">
                         <p class="mb-0 text-muted small fw-medium">
                             Showing {{ Number(startRow).toLocaleString() }}–{{ Number(endRow).toLocaleString() }} 
                                 of {{ Number(budgets.length).toLocaleString() }} rows
@@ -528,8 +550,132 @@
         </div>
     </div>
 
+    <!-- Description View Offcanvas -->
+    <div
+        class="offcanvas offcanvas-end border-0 shadow-lg"
+        tabindex="-1"
+        id="budgetDescriptionCanvas"
+        aria-labelledby="budgetDescriptionCanvasLabel"
+        style="width: 500px; max-width: 100vw;"
+    >
+        <!-- Drawer Header -->
+        <div class="offcanvas-header border-bottom py-3 px-4 bg-body-tertiary">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px;">
+                    <i class="fa-regular fa-file-lines fs-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h5 class="offcanvas-title fw-bold text-dark mb-0 text-truncate" id="budgetDescriptionCanvasLabel">
+                            {{ selectedDescriptionItem?.item_name || 'Item Description' }}
+                        </h5>
+                        <span
+                            v-if="selectedDescriptionItem?.is_recurring"
+                            class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill d-inline-flex align-items-center gap-1"
+                            style="font-size: 0.7rem;"
+                        >
+                            <i class="fa-solid fa-repeat"></i>
+                            <span>{{ formatFrequencyShort(selectedDescriptionItem.recurrence_frequency) }}</span>
+                        </span>
+                    </div>
+                    <p class="text-muted small mb-0">Budget item details and full description.</p>
+                </div>
+            </div>
+            <button type="button" class="btn-close shadow-none flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+
+        <!-- Drawer Body -->
+        <div class="offcanvas-body p-4 flex-grow-1" style="overflow-y: auto; min-height: 0;">
+            <template v-if="selectedDescriptionItem">
+                <!-- Item Metadata Summary -->
+                <div class="p-3 rounded-3 border bg-light-subtle mb-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-sm-6">
+                            <span class="text-uppercase text-secondary fw-bold d-block mb-1" style="font-size: 0.7rem;">Category</span>
+                            <div class="d-flex align-items-center" v-if="selectedDescriptionItem.category">
+                                <div
+                                    class="category-icon-sm me-2 d-flex align-items-center justify-content-center rounded-circle text-white shadow-sm flex-shrink-0"
+                                    :style="{
+                                        backgroundColor: selectedDescriptionItem.category.color || '#6c757d',
+                                        width: '28px',
+                                        height: '28px'
+                                    }"
+                                >
+                                    <i :class="selectedDescriptionItem.category.icon || 'fa-solid fa-tag'" style="font-size: 0.72rem;"></i>
+                                </div>
+                                <span class="fw-semibold text-dark small">{{ selectedDescriptionItem.category.name }}</span>
+                            </div>
+                            <span v-else class="text-muted fst-italic small">Uncategorized</span>
+                        </div>
+
+                        <div class="col-12 col-sm-6 text-sm-end">
+                            <span class="text-uppercase text-secondary fw-bold d-block mb-1" style="font-size: 0.7rem;">Budget Amount</span>
+                            <div
+                                class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded-pill fw-semibold font-monospace small"
+                                :class="Number(selectedDescriptionItem.amount ?? 0) === 0
+                                    ? 'bg-secondary-subtle text-secondary border border-secondary-subtle'
+                                    : 'bg-primary bg-opacity-10 text-primary'"
+                            >
+                                <span>{{ formatPeso(selectedDescriptionItem.amount ?? 0) }}</span>
+                                <span v-if="Number(selectedDescriptionItem.amount ?? 0) === 0" class="badge bg-white text-secondary border rounded-pill ms-1" style="font-size: 0.65rem;">
+                                    Planning
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 pt-2 border-top" v-if="selectedDescriptionItem.tag">
+                            <span class="text-uppercase text-secondary fw-bold d-block mb-1" style="font-size: 0.7rem;">Tag</span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill fw-medium font-monospace px-3 py-1">
+                                <i class="fa-solid fa-hashtag me-1 opacity-75"></i>{{ selectedDescriptionItem.tag }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full Description -->
+                <div>
+                    <label class="form-label text-uppercase text-secondary fw-bold mb-2" style="font-size: 0.75rem;">
+                        Description
+                    </label>
+                    <div
+                        v-if="getPlainDescription(selectedDescriptionItem.description)"
+                        class="p-3 rounded-3 border bg-white description-content text-dark"
+                        v-html="selectedDescriptionItem.description"
+                    ></div>
+                    <div
+                        v-else
+                        class="p-4 rounded-3 border bg-light-subtle text-center text-muted"
+                    >
+                        <i class="fa-regular fa-file-lines fs-4 opacity-50 d-block mb-2"></i>
+                        <span class="small fst-italic">No description provided for this budget item.</span>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="offcanvas-footer p-3 border-top bg-body-tertiary d-flex align-items-center justify-content-end gap-2 flex-shrink-0">
+            <button
+                type="button"
+                class="btn btn-outline-secondary rounded-pill px-4 fw-semibold border-0"
+                data-bs-dismiss="offcanvas"
+            >
+                Close
+            </button>
+            <button
+                v-if="selectedDescriptionItem?.id"
+                type="button"
+                class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm d-flex align-items-center gap-2"
+                @click="editFromDescriptionCanvas"
+            >
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>Edit Item</span>
+            </button>
+        </div>
+    </div>
+
     <!-- Canvas -->
-    <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="budgetCanvas" style="width: 500px;">
+    <div class="offcanvas offcanvas-end border-0 shadow-lg" tabindex="-1" id="budgetCanvas" style="width: 500px; max-width: 100vw;">
         <!-- Drawer Header -->
         <div class="offcanvas-header border-bottom py-3 px-4 bg-body-tertiary">
             <div class="d-flex align-items-center gap-3">
@@ -947,6 +1093,7 @@
                 module: 'budget-item',
                 utilityUrl: '/api/budget-items',
                 selectedItem: null,
+                selectedDescriptionItem: null,
                 budget: {},
                 budgets: [],
                 categories: [],
@@ -978,13 +1125,13 @@
                 chartScaleType: 'linear', // Set Linear as default
                 chartInstance: null,
                 fields: [
-                    { key: 'item_name', label: 'Title', sortable: true },
+                    { key: 'item_name', label: 'Title', sortable: true, thClass: 'ps-3', tdClass: 'ps-3' },
                     { key: 'category.name', label: 'Category', sortable: true },
                     // { key: 'sub_category', label: 'Sub Category', sortable: true },
-                    { key: 'description', label: 'Description', sortable: true },
-                    { key: 'amount', label: 'Budget Amount', sortable: true, class: 'text-end' },
-                    { key: 'tag', label: 'Tag' },
-                    { key: 'actions', label: 'Actions' },
+                    { key: 'description', label: 'Description', sortable: true, tdClass: 'description-col' },
+                    { key: 'amount', label: 'Budget Amount', sortable: true, class: 'text-end text-nowrap' },
+                    { key: 'tag', label: 'Tag', thClass: 'text-nowrap', tdClass: 'text-nowrap' },
+                    { key: 'actions', label: 'Actions', thClass: 'text-end pe-3 text-nowrap', tdClass: 'text-end pe-3 text-nowrap' },
                 ],
                 formFields: [
                     { key: 'id', label: 'ID', type: 'input', hidden: true, inputType: "text" },
@@ -1047,6 +1194,15 @@
             },
         },
         computed: {
+            descriptionPreviewMap() {
+                const map = new Map();
+                for (const item of this.budgets) {
+                    if (item?.id !== undefined && item?.id !== null) {
+                        map.set(item.id, this.getPlainDescription(item.description));
+                    }
+                }
+                return map;
+            },
             paginatedItems() {
                 const start = (this.currentPage - 1) * this.perPage.value;
                 const end = start + this.perPage.value;
@@ -1660,7 +1816,43 @@
                     }
                 })
             },
-            // WYSIWYG helper functions
+            // WYSIWYG & Description helpers
+            getItemDescriptionPreview(item) {
+                if (!item) return '';
+                if (item.id !== undefined && item.id !== null && this.descriptionPreviewMap.has(item.id)) {
+                    return this.descriptionPreviewMap.get(item.id);
+                }
+                return this.getPlainDescription(item.description);
+            },
+            getPlainDescription(html) {
+                if (!html) return '';
+                const doc = new DOMParser().parseFromString(String(html), 'text/html');
+                return (doc.body.textContent || '')
+                    .replace(/\u00a0/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            },
+            openDescriptionCanvas(item) {
+                this.selectedDescriptionItem = item ? { ...item } : null;
+                this.openModal('budgetDescriptionCanvas');
+            },
+            editFromDescriptionCanvas() {
+                const itemId = this.selectedDescriptionItem?.id;
+                if (!itemId) return;
+
+                const drawerEl = document.getElementById('budgetDescriptionCanvas');
+                if (drawerEl && drawerEl.classList.contains('show')) {
+                    const onHidden = () => {
+                        drawerEl.removeEventListener('hidden.bs.offcanvas', onHidden);
+                        this.edit(itemId);
+                    };
+                    drawerEl.addEventListener('hidden.bs.offcanvas', onHidden);
+                    this.closeModal('budgetDescriptionCanvas');
+                } else {
+                    this.closeModal('budgetDescriptionCanvas');
+                    this.edit(itemId);
+                }
+            },
             formatText(command) {
                 document.execCommand(command, false, null);
                 this.updateDescription();
@@ -1714,5 +1906,43 @@
     .fade-slide-leave-to {
         opacity: 0;
         transform: translateY(-4px); /* Gently drifts up when leaving */
+    }
+
+    /* Compact table description preview */
+    .description-cell {
+        max-width: clamp(160px, 24vw, 300px);
+    }
+
+    .description-preview {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .description-view-btn {
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .description-view-btn:hover {
+        background-color: var(--bs-primary-bg-subtle);
+        border-color: var(--bs-primary-border-subtle) !important;
+    }
+
+    /* Read-only description content in offcanvas */
+    .description-content {
+        font-size: 0.925rem;
+        line-height: 1.6;
+        word-break: break-word;
+    }
+
+    .description-content :deep(p:last-child),
+    .description-content :deep(ul:last-child),
+    .description-content :deep(ol:last-child) {
+        margin-bottom: 0;
+    }
+
+    .description-content :deep(ul),
+    .description-content :deep(ol) {
+        padding-left: 1.25rem;
+        margin-bottom: 0.5rem;
     }
 </style>
