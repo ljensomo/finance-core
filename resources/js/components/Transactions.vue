@@ -183,20 +183,6 @@
                         <div class="row g-3 mb-4 align-items-center">
                             <div class="col-xl-5 d-flex flex-wrap gap-2">
                                 <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" @click="add('transactionModal')"><i class="fa-solid fa-plus me-2"></i>Add Transaction</button>
-                                <button 
-                                    class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle fw-medium rounded-pill px-3 shadow-sm btn-disabled-soft" 
-                                    data-bs-toggle="modal" 
-                                    data-bs-target="#importModal"
-                                    disabled
-                                >
-                                    <i class="fa-solid fa-file-import me-2"></i>Import Transactions
-                                </button>
-                                <button 
-                                    class="btn btn-sm bg-primary-subtle text-primary border border-primary-subtle fw-medium rounded-pill px-3 shadow-sm" 
-                                    @click="syncTransactions"
-                                >
-                                    <i class="fa-solid fa-arrows-rotate me-2"></i>Sync Google Sheet Transactions
-                                </button>
                             </div>
                             <div class="col-xl-7 d-flex flex-wrap flex-md-nowrap gap-2 align-items-center">
                                 <!-- Searchable Budget Source Dropdown -->
@@ -724,41 +710,9 @@
             </div>
         </form>
     </div>
-
-    <!-- Import modal -->
-    <div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel"
-        aria-hidden="true">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="importModalLabel">Import</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form @submit.prevent="submitFile">
-                    <div class="modal-body">
-                        <div class="mb-3">
-                            <label class="form-label">File</label>
-                            <div>
-                                <div class="form-check form-check-inline">
-                                    <input class="form-control" type="file" name="file" id="file" accept=".csv, text/csv" @change="onFileChange" required>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="submit" class="btn btn-primary">Import Transaction(s)</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-    
-    <LoadingModal :visible="isLoading"></LoadingModal>
 </template>
 
 <script>
-    import LoadingModal from './Shared/LoadingModal.vue';
     import { ref } from 'vue';
     import {
         Chart,
@@ -782,9 +736,6 @@
     );
 
     export default {
-        components: {
-            LoadingModal
-        },
         mounted() {
             this.fetchTransactions();
             this.loadCategories();
@@ -803,7 +754,6 @@
         data() {
             return {
                 // isloading vars
-                isLoading: false,
                 isTableLoading: true,
                 isMetricsLoading: true,
                 isEditing: false,
@@ -842,7 +792,6 @@
                     budget_id: null,
                     budget_item_id: null,
                 },
-                file: null,
                 // dashboard metrics
                 currentMonthIncome: 0,
                 currentMonthExpense: 0,
@@ -1164,25 +1113,6 @@
                     }
                 });
             },
-            onFileChange(e) {
-                this.file = e.target.files[0];
-            },
-            submitFile(){
-                const formData = new FormData();
-                formData.append('file', this.file);
-
-                axios.post('/api/transactions/import', formData, {
-                    headers: {
-                        'Content-Type': 'multipart/form-data'
-                    }
-                }).then(response => {
-                    this.fetchTransactions();
-                    this.closeModal('importModal');
-                }).catch(error => {
-                    this.$swal('Error!', 'Failed to import transactions.', 'error');
-                    console.error('Error importing transactions:', error);
-                });
-            },
             loadCategories() {
                 this.categories = [];
                 this.fetchCategories(this.form.type);
@@ -1203,27 +1133,6 @@
                     this.fetchTags();
                 } else {
                     this.tags = [];
-                }
-            },
-            async syncTransactions() {
-                this.isLoading = true;
-                try{
-                    const response = await axios.get('/google-sheet/sync');
-                    this.$swal({
-                        title: 'Sync Completed!',
-                        html: `
-                            Rows Imported: ${response.data.rows_imported}<br/>
-                            Rows Failed: ${response.data.rows_failed}<br/>
-                            Rows Total: ${response.data.total_rows}<br/>
-                        `,
-                        icon: 'success',
-                    });
-                }catch(error){
-                    this.$swal('Error!', 'Failed to sync transactions.', 'error');
-                    console.error('Error syncing transactions:', error);
-                }finally{
-                    this.isLoading = false;
-                    this.fetchTransactions();
                 }
             },
             fetchBudgets(){
@@ -1531,21 +1440,6 @@
 
     .custom-floating .form-control {
         height: 60px;
-    }
-
-    /* Enforce cursor and subtle dimming on disabled state hover */
-    .btn-disabled-soft:disabled,
-    .btn-disabled-soft[disabled] {
-        cursor: not-allowed !important;
-        pointer-events: auto !important; /* Enables mouse events so cursor: not-allowed shows on hover */
-        opacity: 0.65;
-        transition: opacity 0.2s ease-in-out;
-    }
-
-    .btn-disabled-soft:disabled:hover {
-        opacity: 0.5;
-        background-color: var(--bs-primary-bg-subtle) !important;
-        border-color: var(--bs-primary-border-subtle) !important;
     }
 
     /* Smooth fade & micro-scale transition for metric loading */

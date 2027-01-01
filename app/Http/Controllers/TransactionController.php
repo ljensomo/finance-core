@@ -2,11 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Imports\TransactionsImport;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use Illuminate\Http\Request;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
@@ -104,15 +102,5 @@ class TransactionController extends Controller
         $transaction->delete();
 
         return response()->json('Transaction deleted successfully.');
-    }
-
-    public function import(Request $request){
-        $request->validate([
-            'file' => 'required|mimes:csv,txt|max:2048'
-        ]);
-
-        Excel::import(new TransactionsImport(Auth::id()), $request->file('file'));
-
-        return response()->json('Transactions imported successfully.');
     }
 }
