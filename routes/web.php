@@ -9,8 +9,6 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardControllerv2;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WishlistController;
-use App\Http\Controllers\GoogleSheetsController;
-use App\Http\Controllers\ImportLogsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetItemController;
 use App\Http\Controllers\WishlistCategoryController;
@@ -58,10 +56,6 @@ Route::middleware('auth:web')->group(function(){
             'controller' => WishlistGroupController::class,
             'list' => true, 'show' => true, 'store' => true, 'update' => true, 'destroy' => true
         ],
-        'import-logs' => [
-            'controller' => ImportLogsController::class,
-            'list' => true, 
-        ],
         'budgets' => [
             'controller' => BudgetController::class,
             'list' => true, 'show' => true,'store' => true, 'update' => true, 'destroy' => true
@@ -107,9 +101,6 @@ Route::middleware('auth:web')->group(function(){
     Route::get('/api/monthly-dashboard/top-spending-categories', [DashboardController::class, 'getTopSpendingCategories'])->name('monthlyDashboard.topSpendingCategories');
     
 
-    // Transaction routes
-    Route::post('/api/transactions/import', [TransactionController::class, 'import'])->name('transactions.import');
-
     // Reports routes
     Route::get('/api/reports/monthly-income-expenses', [ReportController::class, 'getMonthlyIncomeExpenses'])->name('reports.monthlyIncomeExpenses');
     Route::get('/api/reports/spending-breakdown', [ReportController::class, 'getSpendingBreakdown'])->name('reports.spendingBreakdown');
@@ -118,9 +109,6 @@ Route::middleware('auth:web')->group(function(){
     // Year-End Review & Analytics routes
     Route::get('/api/year-end-review', [ReportController::class, 'getYearEndReview'])->name('reports.yearEndReview');
     Route::get('/api/year-end-review/export', [ReportController::class, 'exportYearEndCsv'])->name('reports.yearEndReviewExport');
-
-    // Google Sheet Routes
-    Route::get('/google-sheet/sync', [GoogleSheetsController::class, 'syncTransactions']);
 
     // Budget Items routes
     Route::get('/budget-items/{id}', [BudgetItemController::class, 'list'])->name('budgetItems.list');

@@ -282,13 +282,6 @@
                         System
                     </div>
                     <ul class="nav nav-pills flex-column gap-1 mb-3">
-                        <li class="nav-item">
-                            <a class="nav-link px-3 py-2 rounded-3 transition-all d-flex align-items-center {{ request()->is('import-logs*') ? 'active bg-primary text-white' : 'text-dark-emphasis' }}" 
-                            href="{{ url('import-logs') }}">
-                                <i class="fa-solid fa-file-alt me-3" style="width: 20px; text-align: center;"></i>
-                                <span class="fw-medium">{{ 'Import Logs' }}</span>
-                            </a>
-                        </li>
                         @php
                             $isSettingsActive = request()->is('settings*') || request()->is('categories*') || request()->is('sub-categories*') || request()->is('wishlist-groups*');
                         @endphp
