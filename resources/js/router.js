@@ -11,6 +11,7 @@ import MonthlyDashboard from './components/MonthlyDashboard.vue';
 import YearEndReview from './components/YearEndReview.vue';
 import Budgets from './components/Budgets.vue';
 import BudgetItems from './components/BudgetItems.vue';
+import Calendar from './components/Calendar.vue';
 
 const routes = [
   { path: '/dashboard', component: Dashboard },
@@ -25,6 +26,7 @@ const routes = [
   { path: '/year-end-review', component: YearEndReview },
   { path: '/budgets', component: Budgets },
   { path: '/budget-items', component: BudgetItems },
+  { path: '/calendar', component: Calendar },
 ];
 
 const router = createRouter({

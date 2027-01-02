@@ -265,6 +265,7 @@
                         @php
                             $links = [
                                 ['url' => 'budgets', 'icon' => 'fa-calculator', 'label' => 'Budgets'],
+                                ['url' => 'calendar', 'icon' => 'fa-calendar-days', 'label' => 'Calendar'],
                                 ['url' => 'wishlists', 'icon' => 'fa-heart', 'label' => 'Wishlists'],
                             ];
                         @endphp
