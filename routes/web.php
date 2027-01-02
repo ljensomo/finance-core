@@ -11,6 +11,8 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WishlistController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\BudgetItemController;
+use App\Http\Controllers\CalendarBillingController;
+use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\WishlistCategoryController;
 use App\Http\Controllers\WishlistGroupController;
 use App\Http\Controllers\Auth\PinLoginController;
@@ -64,7 +66,22 @@ Route::middleware('auth:web')->group(function(){
             'controller' => \App\Http\Controllers\BudgetItemController::class,
             'show' => true,'store' => true, 'update' => true, 'destroy' => true
         ],
+        'calendar' => [
+            'controller' => CalendarBillingController::class,
+            'list' => true, 'show' => true, 'store' => true, 'update' => true, 'destroy' => true
+        ],
     ];
+
+    // Calendar occurrence & Google Calendar routes (must precede dynamic /api/calendar/{id} routes)
+    Route::get('/api/calendar/occurrences', [CalendarBillingController::class, 'occurrences'])->name('calendar.occurrences');
+    Route::post('/api/calendar/{id}/occurrence-status', [CalendarBillingController::class, 'updateOccurrenceStatus'])->name('calendar.occurrenceStatus');
+    Route::get('/api/calendar/google/status', [GoogleCalendarController::class, 'status'])->name('calendar.google.status');
+    Route::get('/api/calendar/google/connect', [GoogleCalendarController::class, 'connect'])->name('calendar.google.connect');
+    Route::get('/api/calendar/google/callback', [GoogleCalendarController::class, 'callback'])->name('calendar.google.callback');
+    Route::get('/api/calendar/google/calendars', [GoogleCalendarController::class, 'calendars'])->name('calendar.google.calendars');
+    Route::put('/api/calendar/google/settings', [GoogleCalendarController::class, 'updateSettings'])->name('calendar.google.settings');
+    Route::post('/api/calendar/google/sync', [GoogleCalendarController::class, 'syncAll'])->name('calendar.google.sync');
+    Route::post('/api/calendar/google/disconnect', [GoogleCalendarController::class, 'disconnect'])->name('calendar.google.disconnect');
 
     // Repeating budget item discovery (must precede dynamic /api/budget-items/{id} routes)
     Route::get('/api/budget-items/recurring', [BudgetItemController::class, 'recurringTemplates'])->name('budgetItems.recurring');
